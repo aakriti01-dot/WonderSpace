@@ -1,6 +1,7 @@
-import 'signup_screen.dart';
 
+import 'signup_screen.dart';
 import 'package:flutter/material.dart';
+import 'reset_password_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_fonts/google_fonts.dart';
@@ -131,23 +132,13 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   // FORGOT PASSWORD
-  Future<void> _forgotPassword() async {
-    final email = _emailController.text.trim();
-
-    if (email.isEmpty) {
-      _showMessage('Please enter your email address first.');
-      return;
-    }
-
-    try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(email: email);
-
-      if (!mounted) return;
-      _showMessage('Password reset link sent to your email!');
-    } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      _showMessage(e.message ?? 'Unable to send reset email.');
-    }
+  void _forgotPassword() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => const ResetPasswordScreen(),
+      ),
+    );
   }
 
   // SNACKBAR
@@ -413,20 +404,20 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           child: _isLoading
                               ? const SizedBox(
-                                  height: 23,
-                                  width: 23,
-                                  child: CircularProgressIndicator(
-                                    color: Colors.white,
-                                    strokeWidth: 2.5,
-                                  ),
-                                )
+                            height: 23,
+                            width: 23,
+                            child: CircularProgressIndicator(
+                              color: Colors.white,
+                              strokeWidth: 2.5,
+                            ),
+                          )
                               : Text(
-                                  'Let’s Explore!',
-                                  style: GoogleFonts.fredoka(
-                                    fontSize: 21,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
+                            'Let’s Explore!',
+                            style: GoogleFonts.fredoka(
+                              fontSize: 21,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
                         ),
                       ),
 

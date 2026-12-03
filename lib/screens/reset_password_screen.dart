@@ -1,3 +1,5 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
 
 import 'package:flutter/material.dart';
 
@@ -30,14 +32,52 @@ class _ResetPasswordScreenState
     super.dispose();
   }
 
-  void _sendResetLink() {
-    if (_formKey.currentState!.validate()) {
+  Future<void> _sendResetLink() async {
+    if (!_formKey.currentState!.validate()) return;
+
+    final email = _emailController.text.trim();
+
+    try {
+      await FirebaseAuth.instance.sendPasswordResetEmail(
+        email: email,
+      );
+
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
-            'Email validated successfully!',
+            'If an account exists for this email, a reset link will be sent.',
           ),
           backgroundColor: teal,
+        ),
+      );
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      String message;
+
+      if (e.code == 'invalid-email') {
+        message = 'Please enter a valid email address.';
+      } else if (e.code == 'too-many-requests') {
+        message = 'Too many attempts. Please try again later.';
+      } else {
+        message = 'Unable to send the reset link. Please try again.';
+      }
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(message),
+          backgroundColor: terracotta,
+        ),
+      );
+    } catch (_) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Something went wrong. Please try again.'),
+          backgroundColor: terracotta,
         ),
       );
     }
@@ -74,7 +114,7 @@ class _ResetPasswordScreenState
                   height: 120,
                   width: 120,
                   decoration: BoxDecoration(
-                    color: lavender.withOpacity(0.35),
+                    color: lavender.withValues(alpha: 0.35),
                     shape: BoxShape.circle,
                   ),
                   child: Stack(
