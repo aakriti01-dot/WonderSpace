@@ -1,11 +1,16 @@
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onActivityManagementTap;
   final VoidCallback? onFavoritesTap;
   final VoidCallback? onPlannerTap;
   final VoidCallback? onProfileTap;
+  final VoidCallback? onExploreTap;
+  final ValueChanged<String>? onActivityTap;
 
   const DashboardScreen({
     super.key,
@@ -13,6 +18,8 @@ class DashboardScreen extends StatefulWidget {
     this.onFavoritesTap,
     this.onPlannerTap,
     this.onProfileTap,
+    this.onExploreTap,
+    this.onActivityTap,
   });
 
   @override
@@ -22,68 +29,268 @@ class DashboardScreen extends StatefulWidget {
 class _DashboardScreenState extends State<DashboardScreen> {
   static const Color cream = Color(0xFFFAF7F1);
   static const Color teal = Color(0xFF5D8A85);
-  static const Color dark = Color(0xFF354B46);
   static const Color mustard = Color(0xFFD9AE54);
-  static const Color sage = Color(0xFF8EA88E);
   static const Color terracotta = Color(0xFFBA6D4D);
-  static const Color lavender = Color(0xFFE9E2F0);
+  static const Color sage = Color(0xFF8EA88E);
+  static const Color dark = Color(0xFF354B46);
 
   final TextEditingController _searchController = TextEditingController();
 
-  int selectedCategory = 0;
+  late Future<String?> _parentNameFuture;
 
-  final List<Map<String, dynamic>> activities = [
-    {
-      'title': 'The Little Seed',
-      'category': 'Story World',
-      'age': 'Ages 3–6',
-      'image': 'assets/activity_cards/little-seed.webp',
-      'color': Color(0xFFE9EEDC),
-    },
-    {
-      'title': 'Leaf Rubbings',
-      'category': 'Creative Corner',
-      'age': 'Ages 5–8',
-      'image': 'assets/activity_cards/leaf-rubbings.webp',
-      'color': Color(0xFFF4E8D8),
-    },
-    {
-      'title': 'Freeze Dance',
-      'category': 'Play Zone',
-      'age': 'Ages 3–8',
-      'image': 'assets/activity_cards/freeze-dance.webp',
-      'color': Color(0xFFE8E3F0),
-    },
-    {
-      'title': 'The Lion and Mouse',
-      'category': 'Story World',
-      'age': 'Ages 5–9',
-      'image': 'assets/activity_cards/lion-and-mouse.webp',
-      'color': Color(0xFFF3E5D9),
-    },
+  String selectedCategory = 'All';
+  String searchQuery = '';
+  int selectedNav = 0;
+
+  final Set<String> favorites = {};
+  final Set<String> recentlyOpened = {};
+
+  final List<Activity> activities = [
+    Activity(
+      title: 'The Little Seed',
+      category: 'Story World',
+      age: '3–8 years',
+      duration: '10 min',
+      image: 'assets/activity_cards/little-seed.webp',
+      description: 'A tiny seed with a big dream.',
+      color: Color(0xFFE5EEDC),
+      isPopular: true,
+      isNew: true,
+      type: 'Indoor',
+      materials: 'Storybook',
+    ),
+    Activity(
+      title: 'The Lion and the Mouse',
+      category: 'Story World',
+      age: '4–8 years',
+      duration: '10 min',
+      image: 'assets/activity_cards/lion-and-mouse.webp',
+      description: 'A story about kindness and friendship.',
+      color: Color(0xFFF5E6C9),
+      isPopular: true,
+      type: 'Indoor',
+      materials: 'Storybook',
+    ),
+    Activity(
+      title: 'Leaf Rubbings',
+      category: 'Creative Corner',
+      age: '5–10 years',
+      duration: '20 min',
+      image: 'assets/activity_cards/leaf-rubbings.webp',
+      description: 'Explore nature through creative art.',
+      color: Color(0xFFE5EEDC),
+      isNew: true,
+      type: 'Indoor',
+      materials: 'Paper, leaves and crayons',
+    ),
+    Activity(
+      title: 'Freeze Dance',
+      category: 'Play Zone',
+      age: '3–8 years',
+      duration: '15 min',
+      image: 'assets/activity_cards/freeze-dance.webp',
+      description: 'Dance, move and freeze!',
+      color: Color(0xFFF8E3D8),
+      isPopular: true,
+      type: 'Indoor',
+      materials: 'Music',
+    ),
+    Activity(
+      title: 'Paper Chain Art',
+      category: 'Creative Corner',
+      age: '4–9 years',
+      duration: '25 min',
+      image: 'assets/activity_cards/paper-chain.webp',
+      description: 'Create colourful paper chains.',
+      color: Color(0xFFF4E8C9),
+      type: 'Indoor',
+      materials: 'Paper and glue',
+    ),
+    Activity(
+      title: 'Nature Colour Hunt',
+      category: 'Play Zone',
+      age: '4–10 years',
+      duration: '20 min',
+      image: 'assets/activity_cards/nature-colour-hunt.webp',
+      description: 'Find colours hidden in nature.',
+      color: Color(0xFFE2EBDD),
+      isNew: true,
+      type: 'Outdoor',
+      materials: 'Nothing needed',
+    ),
+    Activity(
+      title: 'Sock Toss',
+      category: 'Play Zone',
+      age: '3–7 years',
+      duration: '10 min',
+      image: 'assets/activity_cards/sock-toss.webp',
+      description: 'A fun indoor coordination game.',
+      color: Color(0xFFF4E3D8),
+      type: 'Indoor',
+      materials: 'Socks and basket',
+    ),
+    Activity(
+      title: 'Story Charades',
+      category: 'Story World',
+      age: '5–10 years',
+      duration: '15 min',
+      image: 'assets/activity_cards/story-charades.webp',
+      description: 'Act out your favourite characters.',
+      color: Color(0xFFE9E5F2),
+      type: 'Indoor',
+      materials: 'Nothing needed',
+    ),
+    Activity(
+      title: 'Shadow Tag',
+      category: 'Play Zone',
+      age: '5–10 years',
+      duration: '15 min',
+      image: 'assets/activity_cards/shadow-tag.webp',
+      description: 'A playful game using shadows.',
+      color: Color(0xFFE3EBDD),
+      type: 'Outdoor',
+      materials: 'Sunshine',
+    ),
   ];
 
-  List<Map<String, dynamic>> get filteredActivities {
-    final query = _searchController.text.toLowerCase();
+  final List<_Category> categories = [
+    _Category(
+      title: 'Story World',
+      subtitle: 'Read & imagine',
+      image: 'assets/activity_cards/story-world.webp',
+      color: Color(0xFFF4E3D8),
+      icon: Icons.menu_book_rounded,
+    ),
+    _Category(
+      title: 'Creative Corner',
+      subtitle: 'Make & create',
+      image: 'assets/activity_cards/creative-corner.webp',
+      color: Color(0xFFF4EBCF),
+      icon: Icons.palette_rounded,
+    ),
+    _Category(
+      title: 'Play Zone',
+      subtitle: 'Move & play',
+      image: 'assets/activity_cards/play-zone.webp',
+      color: Color(0xFFE3EBDD),
+      icon: Icons.sports_esports_rounded,
+    ),
+  ];
 
-    return activities.where((activity) {
-      final matchesSearch =
-          activity['title'].toString().toLowerCase().contains(query) ||
-          activity['category'].toString().toLowerCase().contains(query);
+  final List<_Adventure> adventures = [
+    _Adventure(
+      title: 'Indoor Fun',
+      subtitle: 'Cosy games & activities',
+      image: 'assets/activity_cards/freeze-dance.webp',
+      color: Color(0xFFF1E5DC),
+      type: 'Indoor',
+    ),
+    _Adventure(
+      title: 'Outdoor Fun',
+      subtitle: 'Explore the world',
+      image: 'assets/activity_cards/nature-colour-hunt.webp',
+      color: Color(0xFFE5EEE3),
+      type: 'Outdoor',
+    ),
+    _Adventure(
+      title: 'Learning Games',
+      subtitle: 'Learn while playing',
+      image: 'assets/activity_cards/story-charades.webp',
+      color: Color(0xFFE9E5F1),
+      type: 'Learning',
+    ),
+  ];
 
-      final categoryNames = [
-        'All',
-        'Story World',
-        'Creative Corner',
-        'Play Zone',
-      ];
+  final List<_Challenge> challenges = [
+    _Challenge(
+      title: 'Find 3 colours in nature',
+      subtitle: 'Can you find something green, yellow and red?',
+      duration: '5–10 min',
+      icon: Icons.eco_rounded,
+      color: Color(0xFFE5EEE3),
+    ),
+    _Challenge(
+      title: 'Create a paper masterpiece',
+      subtitle: 'Make something wonderful using paper.',
+      duration: '10–15 min',
+      icon: Icons.palette_rounded,
+      color: Color(0xFFF4E8D7),
+    ),
+    _Challenge(
+      title: 'Tell a story together',
+      subtitle: 'Make up a story with three characters.',
+      duration: '5–10 min',
+      icon: Icons.auto_stories_rounded,
+      color: Color(0xFFECE5F1),
+    ),
+  ];
 
-      final matchesCategory =
-          selectedCategory == 0 ||
-          activity['category'] == categoryNames[selectedCategory];
+  final List<_ParentTip> parentTips = [
+    _ParentTip(
+      title: 'Make reading a little ritual',
+      description:
+      'Ten minutes of shared reading can become a beautiful daily habit.',
+      image: 'assets/activity_cards/story-world.webp',
+    ),
+    _ParentTip(
+      title: 'Let imagination lead',
+      description:
+      'Give children the freedom to explore their own ideas while creating.',
+      image: 'assets/activity_cards/creative-corner.webp',
+    ),
+    _ParentTip(
+      title: 'Make time for outdoor play',
+      description:
+      'A little time outside can inspire curiosity and discovery.',
+      image: 'assets/activity_cards/nature-colour-hunt.webp',
+    ),
+  ];
 
-      return matchesSearch && matchesCategory;
-    }).toList();
+  @override
+  void initState() {
+    super.initState();
+    _parentNameFuture = _getParentName();
+  }
+
+  Future<String?> _getParentName() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null) return null;
+
+    try {
+      final document = await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .get();
+
+      final fullName = document.data()?['fullName']?.toString().trim();
+
+      if (fullName != null && fullName.isNotEmpty) {
+        return fullName.split(' ').first;
+      }
+
+      return user.displayName?.split(' ').first ??
+          user.email?.split('@').first;
+    } catch (_) {
+      return user.displayName?.split(' ').first ??
+          user.email?.split('@').first;
+    }
+  }
+
+  String get greeting {
+    final hour = DateTime.now().hour;
+    if (hour < 12) return 'Good morning';
+    if (hour < 17) return 'Good afternoon';
+    return 'Good evening';
+  }
+
+  Activity get todaysPick => activities.first;
+
+  List<Activity> get recentlyOpenedActivities {
+    return activities
+        .where((activity) => recentlyOpened.contains(activity.title))
+        .toList()
+        .reversed
+        .toList();
   }
 
   @override
@@ -92,31 +299,109 @@ class _DashboardScreenState extends State<DashboardScreen> {
     super.dispose();
   }
 
-  TextStyle get headingStyle =>
-      GoogleFonts.fredoka(color: dark, fontWeight: FontWeight.w600);
+  void _toggleFavorite(String title) {
+    setState(() {
+      if (favorites.contains(title)) {
+        favorites.remove(title);
+      } else {
+        favorites.add(title);
+      }
+    });
+  }
 
-  TextStyle get bodyStyle =>
-      GoogleFonts.nunito(color: dark, fontWeight: FontWeight.w600);
+  void _openActivity(String title) {
+    setState(() {
+      recentlyOpened.remove(title);
+      recentlyOpened.add(title);
+    });
+
+    if (widget.onActivityTap != null) {
+      widget.onActivityTap!(title);
+    } else {
+      _showMessage('Activity selected: $title');
+    }
+  }
+
+  void _selectCategory(String category) {
+    setState(() {
+      selectedCategory = category;
+      searchQuery = '';
+      _searchController.clear();
+    });
+
+    if (widget.onExploreTap != null) {
+      widget.onExploreTap!();
+    } else {
+      _showMessage('Selected $category');
+    }
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          style: GoogleFonts.nunito(fontWeight: FontWeight.w700),
+        ),
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: dark,
+      ),
+    );
+  }
+
+  void _openNavigation(int index) {
+    setState(() => selectedNav = index);
+
+    switch (index) {
+      case 0:
+        break;
+      case 1:
+        widget.onExploreTap?.call();
+        break;
+      case 2:
+        if (widget.onFavoritesTap != null) {
+          widget.onFavoritesTap!();
+        } else {
+          _showMessage('Favorites page is not connected yet.');
+        }
+        break;
+      case 3:
+        if (widget.onPlannerTap != null) {
+          widget.onPlannerTap!();
+        } else {
+          _showMessage('Planner page is not connected yet.');
+        }
+        break;
+      case 4:
+        widget.onProfileTap?.call();
+        break;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: cream,
       body: SafeArea(
+        bottom: false,
         child: CustomScrollView(
           physics: const BouncingScrollPhysics(),
           slivers: [
             SliverToBoxAdapter(child: _buildHeader()),
-            SliverToBoxAdapter(child: _buildTodaysPick()),
-            SliverToBoxAdapter(child: _buildExploreHeading()),
-            SliverToBoxAdapter(child: _buildCategories()),
             SliverToBoxAdapter(child: _buildSearch()),
-            SliverToBoxAdapter(child: _buildActivityHeading()),
-            SliverToBoxAdapter(child: _buildFilters()),
-            SliverToBoxAdapter(child: _buildActivityGrid()),
-            SliverToBoxAdapter(child: _buildQuickAccess()),
+            SliverToBoxAdapter(child: _buildTodaysPick()),
+            SliverToBoxAdapter(child: _buildCategories()),
+            SliverToBoxAdapter(child: _buildContinueSection()),
+            SliverToBoxAdapter(child: _buildInspiration()),
+            SliverToBoxAdapter(child: _buildDailyChallenge()),
+            SliverToBoxAdapter(child: _buildAdventureSection()),
+            SliverToBoxAdapter(child: _buildSeasonalCorner()),
+            SliverToBoxAdapter(child: _buildParentWorkspace()),
+            SliverToBoxAdapter(child: _buildJourneySection()),
             SliverToBoxAdapter(child: _buildParentTip()),
-            const SliverToBoxAdapter(child: SizedBox(height: 24)),
+            const SliverToBoxAdapter(child: SizedBox(height: 30)),
           ],
         ),
       ),
@@ -128,349 +413,86 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildHeader() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 14),
+      padding: const EdgeInsets.fromLTRB(14, 10, 14, 15),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          Image.asset(
+            'assets/images/wonderspace_logo.png',
+            height: 65,
+            width: 68,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Icon(
+              Icons.cloud_rounded,
+              color: teal,
+              size: 48,
+            ),
+          ),
+          const SizedBox(width: 8),
           Expanded(
-            child: SizedBox(
-              height: 66,
-              child: Align(
-                alignment: Alignment.centerLeft,
-                child: Transform.scale(
-                  scale: 1.12,
-                  alignment: Alignment.centerLeft,
-                  child: Image.asset(
-                    'assets/images/wonderspace_logo.png',
-                    width: 168,
-                    height: 66,
-                    fit: BoxFit.contain,
-                    alignment: Alignment.centerLeft,
-                    errorBuilder: (context, error, stackTrace) {
-                      return Text(
-                        'WonderSpace',
-                        style: headingStyle.copyWith(fontSize: 27, color: teal),
-                      );
-                    },
-                  ),
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 10),
-          InkWell(
-            onTap: widget.onFavoritesTap,
-            borderRadius: BorderRadius.circular(18),
-            child: _headerIcon(Icons.favorite_border_rounded),
-          ),
-          const SizedBox(width: 10),
-          InkWell(
-            onTap: widget.onProfileTap,
-            borderRadius: BorderRadius.circular(18),
-            child: Container(
-              height: 44,
-              width: 44,
-              decoration: BoxDecoration(
-                color: const Color(0xFFE6EDE2),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Icon(
-                Icons.person_outline_rounded,
-                color: dark,
-                size: 25,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
+            child: FutureBuilder<String?>(
+              future: _parentNameFuture,
+              builder: (context, snapshot) {
+                final name = snapshot.data ?? 'there';
 
-  Widget _headerIcon(IconData icon) {
-    return Container(
-      height: 44,
-      width: 44,
-      decoration: BoxDecoration(
-        color: const Color(0xFFF1E8DC),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Icon(icon, color: terracotta, size: 23),
-    );
-  }
-
-  // TODAY'S PICK — MAIN FEATURE
-
-  Widget _buildTodaysPick() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 4, 20, 25),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            children: [
-              Text(
-                "TODAY'S LITTLE ADVENTURE",
-                style: bodyStyle.copyWith(
-                  fontSize: 11,
-                  letterSpacing: 1.5,
-                  color: teal,
-                  fontWeight: FontWeight.w900,
-                ),
-              ),
-              const Spacer(),
-              const Icon(Icons.auto_awesome_rounded, color: mustard, size: 19),
-            ],
-          ),
-          const SizedBox(height: 12),
-          Container(
-            width: double.infinity,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8EEE3),
-              borderRadius: BorderRadius.circular(28),
-              border: Border.all(color: const Color(0xFFDCE5D6)),
-            ),
-            clipBehavior: Clip.antiAlias,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Stack(
+                return Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      height: 190,
-                      width: double.infinity,
-                      child: Image.asset(
-                        'assets/activity_cards/little-seed.webp',
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const ColoredBox(
-                            color: Color(0xFFE0E9D8),
-                            child: Center(
-                              child: Icon(
-                                Icons.eco_rounded,
-                                size: 75,
-                                color: sage,
-                              ),
-                            ),
-                          );
-                        },
+                    Text(
+                      '$greeting, $name!',
+                      maxLines: 2,
+                      softWrap: true,
+                      overflow: TextOverflow.visible,
+                      style: GoogleFonts.nunito(
+                        color: dark,
+                        fontSize: 17,
+                        fontWeight: FontWeight.w900,
+                        height: 1.15,
                       ),
                     ),
-                    Positioned(
-                      top: 14,
-                      left: 14,
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 13,
-                          vertical: 7,
-                        ),
-                        decoration: BoxDecoration(
-                          color: cream,
-                          borderRadius: BorderRadius.circular(30),
-                        ),
-                        child: Text(
-                          '✦  FEATURED ACTIVITY',
-                          style: bodyStyle.copyWith(
-                            fontSize: 10,
-                            letterSpacing: 0.7,
-                            color: teal,
-                            fontWeight: FontWeight.w900,
-                          ),
-                        ),
+                    const SizedBox(height: 4),
+                    Text(
+                      'Ready for a little adventure? ✨',
+                      maxLines: 2,
+                      style: GoogleFonts.nunito(
+                        color: dark.withValues(alpha: 0.65),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
                   ],
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(19, 16, 19, 19),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'A tiny seed, a big adventure!',
-                        style: headingStyle.copyWith(fontSize: 23),
-                      ),
-                      const SizedBox(height: 5),
-                      Text(
-                        'A little story about growing, nature and new beginnings.',
-                        style: bodyStyle.copyWith(
-                          fontSize: 13,
-                          color: dark.withValues(alpha: 0.75),
-                          height: 1.4,
-                        ),
-                      ),
-                      const SizedBox(height: 15),
-                      Row(
-                        children: [
-                          _infoChip(Icons.child_care_rounded, 'Ages 3–6'),
-                          const SizedBox(width: 8),
-                          _infoChip(Icons.menu_book_rounded, 'Story'),
-                          const Spacer(),
-                          FilledButton(
-                            onPressed: widget.onActivityManagementTap,
-                            style: FilledButton.styleFrom(
-                              backgroundColor: teal,
-                              foregroundColor: Colors.white,
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 19,
-                                vertical: 12,
-                              ),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(14),
-                              ),
-                              elevation: 0,
-                            ),
-                            child: Text(
-                              'Explore',
-                              style: bodyStyle.copyWith(
-                                color: Colors.white,
-                                fontSize: 13,
-                                fontWeight: FontWeight.w900,
-                              ),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+                );
+              },
             ),
           ),
-        ],
-      ),
-    );
-  }
-
-  Widget _infoChip(IconData icon, String label) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-      decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: 0.75),
-        borderRadius: BorderRadius.circular(20),
-      ),
-      child: Row(
-        children: [
-          Icon(icon, size: 14, color: teal),
           const SizedBox(width: 5),
-          Text(label, style: bodyStyle.copyWith(fontSize: 11)),
-        ],
-      ),
-    );
-  }
-
-  // CATEGORIES
-
-  Widget _buildExploreHeading() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 13),
-      child: Row(
-        children: [
-          Text(
-            'Explore WonderSpace',
-            style: headingStyle.copyWith(fontSize: 22),
+          _roundIconButton(
+            Icons.notifications_none_rounded,
+                () => _showMessage('You are all caught up!'),
           ),
-          const Spacer(),
-          Text(
-            'Discover more',
-            style: bodyStyle.copyWith(
-              color: teal,
-              fontSize: 12,
-              fontWeight: FontWeight.w800,
-            ),
+          const SizedBox(width: 5),
+          _roundIconButton(
+            Icons.person_outline_rounded,
+                () => widget.onProfileTap?.call(),
           ),
         ],
       ),
     );
   }
 
-  Widget _buildCategories() {
-    final categories = [
-      {
-        'title': 'Story World',
-        'subtitle': 'Stories & tales',
-        'image': 'assets/activity_cards/story-world.webp',
-        'color': const Color(0xFFF2E5D9),
-      },
-      {
-        'title': 'Creative Corner',
-        'subtitle': 'Make & create',
-        'image': 'assets/activity_cards/creative-corner.webp',
-        'color': const Color(0xFFE7EBDD),
-      },
-      {
-        'title': 'Play Zone',
-        'subtitle': 'Move & play',
-        'image': 'assets/activity_cards/play-zone.webp',
-        'color': const Color(0xFFEAE4F0),
-      },
-    ];
-
-    return SizedBox(
-      height: 155,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        scrollDirection: Axis.horizontal,
-        itemCount: categories.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 12),
-        itemBuilder: (context, index) {
-          final item = categories[index];
-
-          return InkWell(
-            onTap: widget.onActivityManagementTap,
-            borderRadius: BorderRadius.circular(22),
-            child: Container(
-              width: 145,
-              decoration: BoxDecoration(
-                color: item['color'] as Color,
-                borderRadius: BorderRadius.circular(22),
-              ),
-              clipBehavior: Clip.antiAlias,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Expanded(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Image.asset(
-                        item['image'] as String,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Center(
-                            child: Icon(
-                              Icons.auto_stories_rounded,
-                              size: 42,
-                              color: teal,
-                            ),
-                          );
-                        },
-                      ),
-                    ),
-                  ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(11, 7, 8, 10),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          item['title'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: headingStyle.copyWith(fontSize: 14),
-                        ),
-                        Text(
-                          item['subtitle'] as String,
-                          style: bodyStyle.copyWith(
-                            fontSize: 10,
-                            color: dark.withValues(alpha: 0.7),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
+  Widget _roundIconButton(IconData icon, VoidCallback onTap) {
+    return Material(
+      color: Colors.white,
+      shape: const CircleBorder(),
+      child: InkWell(
+        customBorder: const CircleBorder(),
+        onTap: onTap,
+        child: SizedBox(
+          height: 35,
+          width: 35,
+          child: Icon(icon, color: teal, size: 19),
+        ),
       ),
     );
   }
@@ -479,34 +501,40 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildSearch() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 27, 20, 23),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
       child: Container(
-        height: 53,
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(17),
-          border: Border.all(color: const Color(0xFFEAE6DE)),
+          boxShadow: [
+            BoxShadow(
+              color: dark.withValues(alpha: 0.04),
+              blurRadius: 12,
+              offset: const Offset(0, 4),
+            ),
+          ],
         ),
         child: TextField(
           controller: _searchController,
-          onChanged: (_) => setState(() {}),
-          style: bodyStyle.copyWith(fontSize: 14),
+          onChanged: (value) {
+            setState(() => searchQuery = value);
+          },
+          style: GoogleFonts.nunito(color: dark),
           decoration: InputDecoration(
-            hintText: 'Find a fun activity...',
-            hintStyle: bodyStyle.copyWith(
+            hintText: 'Find a story, game or activity...',
+            hintStyle: GoogleFonts.nunito(
               color: Colors.grey.shade500,
               fontSize: 13,
             ),
-            prefixIcon: const Icon(Icons.search_rounded, color: teal, size: 22),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: teal,
+            ),
             suffixIcon: IconButton(
-              onPressed: () {
-                _searchController.clear();
-                setState(() {});
-              },
+              onPressed: _showFilters,
               icon: const Icon(
-                Icons.close_rounded,
-                color: Colors.grey,
-                size: 19,
+                Icons.tune_rounded,
+                color: terracotta,
               ),
             ),
             border: InputBorder.none,
@@ -517,258 +545,1038 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // ACTIVITY COLLECTION
-
-  Widget _buildActivityHeading() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-      child: Row(
-        children: [
-          Text('Little adventures', style: headingStyle.copyWith(fontSize: 22)),
-          const Spacer(),
-          TextButton(
-            onPressed: widget.onActivityManagementTap,
-            child: Text(
-              'See all',
-              style: bodyStyle.copyWith(
-                color: teal,
-                fontSize: 13,
-                fontWeight: FontWeight.w900,
-              ),
-            ),
-          ),
-        ],
+  void _showFilters() {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cream,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(25)),
       ),
-    );
-  }
+      builder: (context) {
+        return StatefulBuilder(
+          builder: (context, setSheetState) {
+            final options = [
+              'All',
+              'Story World',
+              'Creative Corner',
+              'Play Zone',
+            ];
 
-  Widget _buildFilters() {
-    const filters = ['All', 'Stories', 'Create', 'Play'];
-
-    return SizedBox(
-      height: 39,
-      child: ListView.separated(
-        padding: const EdgeInsets.symmetric(horizontal: 20),
-        scrollDirection: Axis.horizontal,
-        itemCount: filters.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 9),
-        itemBuilder: (context, index) {
-          final isSelected = selectedCategory == index;
-
-          return InkWell(
-            onTap: () => setState(() => selectedCategory = index),
-            borderRadius: BorderRadius.circular(30),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 17),
-              alignment: Alignment.center,
-              decoration: BoxDecoration(
-                color: isSelected ? teal : Colors.white,
-                borderRadius: BorderRadius.circular(30),
-                border: Border.all(
-                  color: isSelected ? teal : const Color(0xFFE8E3D9),
-                ),
-              ),
-              child: Text(
-                filters[index],
-                style: bodyStyle.copyWith(
-                  color: isSelected ? Colors.white : dark,
-                  fontSize: 12,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ),
-          );
-        },
-      ),
-    );
-  }
-
-  Widget _buildActivityGrid() {
-    final items = filteredActivities;
-
-    if (items.isEmpty) {
-      return Padding(
-        padding: const EdgeInsets.all(30),
-        child: Center(
-          child: Text(
-            'No activities found. Try another search!',
-            style: bodyStyle.copyWith(fontSize: 13),
-          ),
-        ),
-      );
-    }
-
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 15, 20, 24),
-      child: GridView.builder(
-        shrinkWrap: true,
-        physics: const NeverScrollableScrollPhysics(),
-        itemCount: items.length,
-        gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 2,
-          crossAxisSpacing: 13,
-          mainAxisSpacing: 13,
-          mainAxisExtent: 205,
-        ),
-        itemBuilder: (context, index) {
-          final item = items[index];
-
-          return InkWell(
-            onTap: widget.onActivityManagementTap,
-            borderRadius: BorderRadius.circular(21),
-            child: Container(
-              decoration: BoxDecoration(
-                color: item['color'] as Color,
-                borderRadius: BorderRadius.circular(21),
-              ),
-              clipBehavior: Clip.antiAlias,
+            return Padding(
+              padding: const EdgeInsets.all(22),
               child: Column(
+                mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Expanded(
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Image.asset(
-                        item['image'] as String,
-                        fit: BoxFit.cover,
-                        errorBuilder: (context, error, stackTrace) {
-                          return const Center(
-                            child: Icon(
-                              Icons.toys_rounded,
-                              size: 45,
-                              color: teal,
-                            ),
-                          );
+                  Text(
+                    'Find your kind of fun',
+                    style: GoogleFonts.nunito(
+                      color: dark,
+                      fontSize: 22,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Text(
+                    'Choose a category to explore.',
+                    style: GoogleFonts.nunito(color: Colors.black54),
+                  ),
+                  const SizedBox(height: 18),
+                  Wrap(
+                    spacing: 9,
+                    runSpacing: 9,
+                    children: options.map((option) {
+                      final selected = selectedCategory == option;
+
+                      return ChoiceChip(
+                        label: Text(option),
+                        selected: selected,
+                        selectedColor: teal.withValues(alpha: 0.2),
+                        backgroundColor: Colors.white,
+                        labelStyle: GoogleFonts.nunito(
+                          color: dark,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        onSelected: (_) {
+                          setState(() => selectedCategory = option);
+                          setSheetState(() {});
                         },
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 20),
+                  SizedBox(
+                    width: double.infinity,
+                    child: ElevatedButton(
+                      onPressed: () {
+                        Navigator.pop(context);
+                        widget.onExploreTap?.call();
+                      },
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: teal,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      child: Text(
+                        'Explore activities',
+                        style: GoogleFonts.nunito(
+                          fontWeight: FontWeight.w800,
+                        ),
                       ),
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(11, 9, 11, 11),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  // TODAY'S PICK
+
+  Widget _buildTodaysPick() {
+    final activity = todaysPick;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 23),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE8EEE2),
+          borderRadius: BorderRadius.circular(23),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                _sectionBadge('TODAY’S PICK', mustard),
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: mustard,
+                      size: 15,
+                    ),
+                    const SizedBox(width: 4),
+                    Text(
+                      'Handpicked for today',
+                      style: GoogleFonts.nunito(
+                        color: dark.withValues(alpha: 0.7),
+                        fontSize: 10,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(17),
+                  child: _activityImage(
+                    activity.image,
+                    width: 112,
+                    height: 115,
+                  ),
+                ),
+                const SizedBox(width: 13),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        activity.title,
+                        style: GoogleFonts.nunito(
+                          fontSize: 19,
+                          color: dark,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        activity.description,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: GoogleFonts.nunito(
+                          color: dark.withValues(alpha: 0.7),
+                          fontSize: 11,
+                          height: 1.35,
+                        ),
+                      ),
+                      const SizedBox(height: 9),
+                      Wrap(
+                        spacing: 9,
+                        children: [
+                          _smallInfo(Icons.schedule_rounded, activity.duration),
+                          _smallInfo(Icons.child_care_rounded, activity.age),
+                        ],
+                      ),
+                      const SizedBox(height: 9),
+                      SizedBox(
+                        height: 32,
+                        child: ElevatedButton(
+                          onPressed: () => _openActivity(activity.title),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: teal,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 13,
+                            ),
+                            elevation: 0,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(11),
+                            ),
+                          ),
+                          child: Text(
+                            'Start exploring  →',
+                            style: GoogleFonts.nunito(
+                              fontSize: 10,
+                              fontWeight: FontWeight.w800,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _smallInfo(IconData icon, String text) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 13, color: teal),
+        const SizedBox(width: 3),
+        Text(
+          text,
+          style: GoogleFonts.nunito(
+            fontSize: 10,
+            color: dark,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _sectionBadge(String text, Color color) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      decoration: BoxDecoration(
+        color: color.withValues(alpha: 0.23),
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Text(
+        text,
+        style: GoogleFonts.nunito(
+          color: dark,
+          fontWeight: FontWeight.w900,
+          fontSize: 9,
+          letterSpacing: 0.6,
+        ),
+      ),
+    );
+  }
+
+  // EXPLORE CATEGORIES
+
+  Widget _buildCategories() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'A world full of wonder',
+            'Where would you like to go today?',
+          ),
+          const SizedBox(height: 13),
+          SizedBox(
+            height: 176,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              itemCount: categories.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final category = categories[index];
+
+                return GestureDetector(
+                  onTap: () => _selectCategory(category.title),
+                  child: Container(
+                    width: 155,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: category.color,
+                      borderRadius: BorderRadius.circular(19),
+                    ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(13),
+                            child: _activityImage(
+                              category.image,
+                              width: double.infinity,
+                              height: double.infinity,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 8),
                         Text(
-                          item['category'] as String,
-                          style: bodyStyle.copyWith(
-                            fontSize: 9,
-                            color: terracotta,
+                          category.title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.nunito(
+                            color: dark,
+                            fontSize: 13,
                             fontWeight: FontWeight.w900,
                           ),
                         ),
-                        const SizedBox(height: 3),
                         Text(
-                          item['title'] as String,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: headingStyle.copyWith(fontSize: 15),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item['age'] as String,
-                          style: bodyStyle.copyWith(
+                          category.subtitle,
+                          style: GoogleFonts.nunito(
+                            color: dark.withValues(alpha: 0.7),
                             fontSize: 10,
-                            color: dark.withValues(alpha: 0.65),
                           ),
                         ),
                       ],
                     ),
                   ),
-                ],
-              ),
+                );
+              },
             ),
-          );
-        },
-      ),
-    );
-  }
-
-  // QUICK ACCESS
-
-  Widget _buildQuickAccess() {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text('Your WonderSpace', style: headingStyle.copyWith(fontSize: 22)),
-          const SizedBox(height: 13),
-          Row(
-            children: [
-              Expanded(
-                child: _quickCard(
-                  title: 'Activity\nLibrary',
-                  subtitle: 'Manage activities',
-                  icon: Icons.auto_stories_rounded,
-                  color: const Color(0xFFE4ECE5),
-                  iconColor: teal,
-                  onTap: widget.onActivityManagementTap,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _quickCard(
-                  title: 'My\nFavorites',
-                  subtitle: 'Saved activities',
-                  icon: Icons.favorite_rounded,
-                  color: const Color(0xFFF3E5DC),
-                  iconColor: terracotta,
-                  onTap: widget.onFavoritesTap,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: _quickCard(
-                  title: 'Session\nPlanner',
-                  subtitle: 'Plan your day',
-                  icon: Icons.calendar_month_rounded,
-                  color: const Color(0xFFEAE5F0),
-                  iconColor: const Color(0xFF88749C),
-                  onTap: widget.onPlannerTap,
-                ),
-              ),
-            ],
           ),
         ],
       ),
     );
   }
 
-  Widget _quickCard({
+  // CONTINUE YOUR ADVENTURE
+
+  Widget _buildContinueSection() {
+    final items = recentlyOpenedActivities;
+
+    if (items.isEmpty) return const SizedBox.shrink();
+
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 24),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'Continue your adventure',
+            'Pick up where you left off.',
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 125,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              itemCount: items.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 11),
+              itemBuilder: (context, index) {
+                final activity = items[index];
+
+                return GestureDetector(
+                  onTap: () => _openActivity(activity.title),
+                  child: Container(
+                    width: 255,
+                    padding: const EdgeInsets.all(10),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(17),
+                    ),
+                    child: Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(12),
+                          child: _activityImage(
+                            activity.image,
+                            width: 95,
+                            height: 105,
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text(
+                                activity.title,
+                                maxLines: 2,
+                                style: GoogleFonts.nunito(
+                                  color: dark,
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w900,
+                                ),
+                              ),
+                              const SizedBox(height: 5),
+                              Text(
+                                activity.duration,
+                                style: GoogleFonts.nunito(
+                                  color: Colors.black54,
+                                  fontSize: 11,
+                                ),
+                              ),
+                              const SizedBox(height: 7),
+                              Text(
+                                'Continue →',
+                                style: GoogleFonts.nunito(
+                                  color: teal,
+                                  fontWeight: FontWeight.w900,
+                                  fontSize: 11,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // INSPIRATION
+
+  Widget _buildInspiration() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'A little inspiration',
+            'Small ideas for wonderful moments.',
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _inspirationCard(
+                    title: 'Creative time',
+                    subtitle: 'Little hands, big ideas.',
+                    image: 'assets/activity_cards/creative-corner.webp',
+                    color: const Color(0xFFF1E8F0),
+                    onTap: () => _selectCategory('Creative Corner'),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _inspirationCard(
+                    title: 'Nature adventure',
+                    subtitle: 'Explore outside!',
+                    image: 'assets/activity_cards/nature-colour-hunt.webp',
+                    color: const Color(0xFFE5EEE8),
+                    onTap: () => _openActivity('Nature Colour Hunt'),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _inspirationCard({
     required String title,
     required String subtitle,
-    required IconData icon,
+    required String image,
     required Color color,
-    required Color iconColor,
-    VoidCallback? onTap,
+    required VoidCallback onTap,
   }) {
-    return InkWell(
+    return GestureDetector(
       onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
       child: Container(
-        height: 139,
-        padding: const EdgeInsets.all(11),
+        padding: const EdgeInsets.all(10),
         decoration: BoxDecoration(
           color: color,
+          borderRadius: BorderRadius.circular(19),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            ClipRRect(
+              borderRadius: BorderRadius.circular(13),
+              child: _activityImage(
+                image,
+                width: double.infinity,
+                height: 105,
+              ),
+            ),
+            const SizedBox(height: 9),
+            Text(
+              title,
+              style: GoogleFonts.nunito(
+                color: dark,
+                fontSize: 15,
+                fontWeight: FontWeight.w900,
+              ),
+            ),
+            Text(
+              subtitle,
+              maxLines: 2,
+              style: GoogleFonts.nunito(
+                color: dark.withValues(alpha: 0.7),
+                fontSize: 10,
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // DAILY CHALLENGE
+
+  Widget _buildDailyChallenge() {
+    final challenge = challenges[
+    DateTime.now().difference(DateTime(2026, 1, 1)).inDays %
+        challenges.length];
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          color: challenge.color,
           borderRadius: BorderRadius.circular(20),
         ),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(icon, color: iconColor, size: 25),
-            const Spacer(),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Row(
+                  children: [
+                    const Icon(
+                      Icons.auto_awesome_rounded,
+                      color: terracotta,
+                      size: 19,
+                    ),
+                    const SizedBox(width: 7),
+                    Text(
+                      'Today’s little challenge',
+                      style: GoogleFonts.nunito(
+                        color: dark,
+                        fontSize: 16,
+                        fontWeight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+                _sectionBadge('DAILY FUN', mustard),
+              ],
+            ),
+            const SizedBox(height: 13),
+            Row(
+              children: [
+                Container(
+                  height: 67,
+                  width: 67,
+                  decoration: BoxDecoration(
+                    color: Colors.white.withValues(alpha: 0.65),
+                    borderRadius: BorderRadius.circular(17),
+                  ),
+                  child: Icon(
+                    challenge.icon,
+                    color: teal,
+                    size: 35,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        challenge.title,
+                        style: GoogleFonts.nunito(
+                          color: dark,
+                          fontSize: 15,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        challenge.subtitle,
+                        style: GoogleFonts.nunito(
+                          color: dark.withValues(alpha: 0.7),
+                          fontSize: 11,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Text(
+                        '⏱ ${challenge.duration}',
+                        style: GoogleFonts.nunito(
+                          color: dark,
+                          fontWeight: FontWeight.w800,
+                          fontSize: 10,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // ADVENTURE TYPES
+
+  Widget _buildAdventureSection() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'Pick your adventure',
+            'What are we in the mood for?',
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            height: 153,
+            child: ListView.separated(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
+              scrollDirection: Axis.horizontal,
+              itemCount: adventures.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 12),
+              itemBuilder: (context, index) {
+                final adventure = adventures[index];
+
+                return GestureDetector(
+                  onTap: () => _openAdventure(adventure.type),
+                  child: Container(
+                    width: 150,
+                    padding: const EdgeInsets.all(9),
+                    decoration: BoxDecoration(
+                      color: adventure.color,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Expanded(
+                          child: ClipRRect(
+                            borderRadius: BorderRadius.circular(12),
+                            child: _activityImage(
+                              adventure.image,
+                              width: double.infinity,
+                              height: double.infinity,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 7),
+                        Text(
+                          adventure.title,
+                          style: GoogleFonts.nunito(
+                            color: dark,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w900,
+                          ),
+                        ),
+                        Text(
+                          adventure.subtitle,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GoogleFonts.nunito(
+                            color: dark.withValues(alpha: 0.7),
+                            fontSize: 9,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _openAdventure(String type) {
+    final matches = activities.where((activity) {
+      if (type == 'Learning') {
+        return activity.category == 'Story World' ||
+            activity.category == 'Creative Corner';
+      }
+      return activity.type == type;
+    }).toList();
+
+    if (matches.isEmpty) {
+      _showMessage('More $type activities are coming soon!');
+      return;
+    }
+
+    _showActivityResults('$type activities', matches);
+  }
+
+  void _showActivityResults(String title, List<Activity> items) {
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: cream,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: GoogleFonts.nunito(
+                    fontSize: 22,
+                    color: dark,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                ...items.map(
+                      (activity) => ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: ClipRRect(
+                      borderRadius: BorderRadius.circular(10),
+                      child: _activityImage(
+                        activity.image,
+                        width: 52,
+                        height: 52,
+                      ),
+                    ),
+                    title: Text(
+                      activity.title,
+                      style: GoogleFonts.nunito(
+                        fontWeight: FontWeight.w800,
+                        color: dark,
+                      ),
+                    ),
+                    subtitle: Text(
+                      '${activity.age} · ${activity.duration}',
+                      style: GoogleFonts.nunito(fontSize: 11),
+                    ),
+                    trailing: const Icon(
+                      Icons.arrow_forward_ios_rounded,
+                      color: teal,
+                      size: 16,
+                    ),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _openActivity(activity.title);
+                    },
+                  ),
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  // SEASONAL CORNER
+
+  Widget _buildSeasonalCorner() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+      child: Container(
+        padding: const EdgeInsets.all(14),
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [
+              Color(0xFFF4E6D5),
+              Color(0xFFE9E8D9),
+            ],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          borderRadius: BorderRadius.circular(21),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  _sectionBadge('SPECIAL MOMENTS', terracotta),
+                  const SizedBox(height: 9),
+                  Text(
+                    'Celebrate every season!',
+                    style: GoogleFonts.nunito(
+                      fontSize: 17,
+                      color: dark,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Discover festival crafts, themed stories and special activities.',
+                    style: GoogleFonts.nunito(
+                      fontSize: 11,
+                      color: dark.withValues(alpha: 0.75),
+                    ),
+                  ),
+                  const SizedBox(height: 9),
+                  GestureDetector(
+                    onTap: () => _showMessage(
+                      'Seasonal activities are coming soon!',
+                    ),
+                    child: Text(
+                      'Discover celebrations →',
+                      style: GoogleFonts.nunito(
+                        color: terracotta,
+                        fontWeight: FontWeight.w900,
+                        fontSize: 11,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 10),
+            const Icon(
+              Icons.celebration_rounded,
+              size: 75,
+              color: terracotta,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // PARENT WORKSPACE
+
+  Widget _buildParentWorkspace() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 25),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          _sectionTitle(
+            'Your WonderSpace',
+            'Everything you need in one place.',
+          ),
+          const SizedBox(height: 12),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: [
+                Expanded(
+                  child: _workspaceCard(
+                    title: 'Favourites',
+                    subtitle: 'Saved ideas',
+                    icon: Icons.favorite_rounded,
+                    color: const Color(0xFFF5E5DE),
+                    iconColor: terracotta,
+                    onTap: () {
+                      if (widget.onFavoritesTap != null) {
+                        widget.onFavoritesTap!();
+                      } else {
+                        _showMessage(
+                          '${favorites.length} activities saved in this session.',
+                        );
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _workspaceCard(
+                    title: 'Planner',
+                    subtitle: 'Plan playtime',
+                    icon: Icons.calendar_month_rounded,
+                    color: const Color(0xFFE5EEE8),
+                    iconColor: teal,
+                    onTap: () {
+                      if (widget.onPlannerTap != null) {
+                        widget.onPlannerTap!();
+                      } else {
+                        _showMessage('Planner page is not connected yet.');
+                      }
+                    },
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: _workspaceCard(
+                    title: 'Activities',
+                    subtitle: 'Manage ideas',
+                    icon: Icons.auto_stories_rounded,
+                    color: const Color(0xFFF3EBD8),
+                    iconColor: mustard,
+                    onTap: () {
+                      if (widget.onActivityManagementTap != null) {
+                        widget.onActivityManagementTap!();
+                      } else {
+                        _showMessage(
+                          'Activity management is not connected yet.',
+                        );
+                      }
+                    },
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _workspaceCard({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required Color iconColor,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(
+          horizontal: 9,
+          vertical: 13,
+        ),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(17),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Container(
+              padding: const EdgeInsets.all(9),
+              decoration: BoxDecoration(
+                color: color,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(icon, color: iconColor, size: 21),
+            ),
+            const SizedBox(height: 9),
             Text(
               title,
-              style: headingStyle.copyWith(fontSize: 15, height: 1.05),
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: GoogleFonts.nunito(
+                color: dark,
+                fontSize: 13,
+                fontWeight: FontWeight.w900,
+              ),
             ),
-            const SizedBox(height: 4),
             Text(
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: bodyStyle.copyWith(
+              style: GoogleFonts.nunito(
+                color: Colors.black54,
                 fontSize: 9,
-                color: dark.withValues(alpha: 0.7),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // JOURNEY
+
+  Widget _buildJourneySection() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+      child: Container(
+        padding: const EdgeInsets.all(15),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE5EEE8),
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Row(
+          children: [
+            Container(
+              height: 65,
+              width: 65,
+              decoration: BoxDecoration(
+                color: Colors.white.withValues(alpha: 0.7),
+                borderRadius: BorderRadius.circular(18),
+              ),
+              child: const Icon(
+                Icons.eco_rounded,
+                color: teal,
+                size: 38,
+              ),
+            ),
+            const SizedBox(width: 13),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Your little one’s journey 🌱',
+                    style: GoogleFonts.nunito(
+                      color: dark,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    'Every story, creation and game is a new little achievement.',
+                    style: GoogleFonts.nunito(
+                      color: dark.withValues(alpha: 0.7),
+                      fontSize: 11,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Progress tracking coming soon',
+                    style: GoogleFonts.nunito(
+                      color: teal,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w900,
+                    ),
+                  ),
+                ],
               ),
             ),
           ],
@@ -780,49 +1588,73 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // PARENT TIP
 
   Widget _buildParentTip() {
+    final tip = parentTips[DateTime.now().day % parentTips.length];
+
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 20),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 10),
       child: Container(
-        padding: const EdgeInsets.all(17),
+        padding: const EdgeInsets.all(13),
         decoration: BoxDecoration(
-          color: const Color(0xFFF2EBD9),
-          borderRadius: BorderRadius.circular(22),
+          color: const Color(0xFFF3EBD8),
+          borderRadius: BorderRadius.circular(20),
         ),
-        child: Row(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Container(
-              height: 45,
-              width: 45,
-              decoration: BoxDecoration(
-                color: mustard.withValues(alpha: 0.25),
-                borderRadius: BorderRadius.circular(15),
-              ),
-              child: const Icon(
-                Icons.lightbulb_outline_rounded,
-                color: Color(0xFF9C7734),
-                size: 25,
-              ),
+            Row(
+              children: [
+                const Icon(
+                  Icons.lightbulb_rounded,
+                  color: mustard,
+                  size: 21,
+                ),
+                const SizedBox(width: 7),
+                Text(
+                  'A little wisdom for parents',
+                  style: GoogleFonts.nunito(
+                    color: dark,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w900,
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(width: 13),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'A little reminder',
-                    style: headingStyle.copyWith(fontSize: 15),
+            const SizedBox(height: 11),
+            Row(
+              children: [
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(13),
+                  child: _activityImage(
+                    tip.image,
+                    width: 88,
+                    height: 85,
                   ),
-                  const SizedBox(height: 3),
-                  Text(
-                    'The best learning moments often happen when we play together.',
-                    style: bodyStyle.copyWith(
-                      fontSize: 11,
-                      height: 1.4,
-                      color: dark.withValues(alpha: 0.75),
-                    ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        tip.title,
+                        style: GoogleFonts.nunito(
+                          color: dark,
+                          fontSize: 14,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        tip.description,
+                        style: GoogleFonts.nunito(
+                          color: dark.withValues(alpha: 0.7),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
                   ),
-                ],
-              ),
+                ),
+              ],
             ),
           ],
         ),
@@ -833,71 +1665,232 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // BOTTOM NAVIGATION
 
   Widget _buildBottomNavigation() {
+    final items = [
+      _NavItem(Icons.home_rounded, 'Home'),
+      _NavItem(Icons.explore_rounded, 'Explore'),
+      _NavItem(Icons.favorite_rounded, 'Favourites'),
+      _NavItem(Icons.calendar_month_rounded, 'Planner'),
+      _NavItem(Icons.person_rounded, 'Profile'),
+    ];
+
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
-        border: Border(top: BorderSide(color: Colors.grey.shade200)),
+        boxShadow: [
+          BoxShadow(
+            color: dark.withValues(alpha: 0.08),
+            blurRadius: 15,
+            offset: const Offset(0, -3),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 9),
+          padding: const EdgeInsets.symmetric(
+            horizontal: 8,
+            vertical: 8,
+          ),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
-            children: [
-              _navItem(Icons.home_rounded, 'Home', true, null),
-              _navItem(
-                Icons.explore_outlined,
-                'Explore',
-                false,
-                widget.onActivityManagementTap,
-              ),
-              _navItem(
-                Icons.favorite_border_rounded,
-                'Favorites',
-                false,
-                widget.onFavoritesTap,
-              ),
-              _navItem(
-                Icons.person_outline_rounded,
-                'Profile',
-                false,
-                widget.onProfileTap,
-              ),
-            ],
+            children: List.generate(items.length, (index) {
+              final item = items[index];
+              final selected = selectedNav == index;
+
+              return GestureDetector(
+                onTap: () => _openNavigation(index),
+                behavior: HitTestBehavior.opaque,
+                child: AnimatedContainer(
+                  duration: const Duration(milliseconds: 200),
+                  padding: EdgeInsets.symmetric(
+                    horizontal: selected ? 12 : 8,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: selected
+                        ? teal.withValues(alpha: 0.13)
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(15),
+                  ),
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        item.icon,
+                        color: selected ? teal : Colors.grey.shade500,
+                        size: 22,
+                      ),
+                      const SizedBox(height: 3),
+                      Text(
+                        item.label,
+                        style: GoogleFonts.nunito(
+                          fontSize: 9,
+                          color: selected ? teal : Colors.grey.shade600,
+                          fontWeight: selected
+                              ? FontWeight.w900
+                              : FontWeight.w600,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              );
+            }),
           ),
         ),
       ),
     );
   }
 
-  Widget _navItem(
-    IconData icon,
-    String label,
-    bool selected,
-    VoidCallback? onTap,
-  ) {
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(15),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 5),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(icon, color: selected ? teal : Colors.grey.shade500, size: 23),
-            const SizedBox(height: 3),
-            Text(
-              label,
-              style: bodyStyle.copyWith(
-                fontSize: 10,
-                color: selected ? teal : Colors.grey.shade500,
-                fontWeight: selected ? FontWeight.w900 : FontWeight.w700,
-              ),
+  // REUSABLE WIDGETS
+
+  Widget _sectionTitle(String title, String subtitle) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            title,
+            style: GoogleFonts.nunito(
+              fontSize: 20,
+              fontWeight: FontWeight.w900,
+              color: dark,
             ),
-          ],
-        ),
+          ),
+          const SizedBox(height: 2),
+          Text(
+            subtitle,
+            style: GoogleFonts.nunito(
+              color: Colors.black54,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
       ),
     );
   }
+
+  Widget _activityImage(
+      String path, {
+        required double width,
+        required double height,
+      }) {
+    return Image.asset(
+      path,
+      width: width,
+      height: height,
+      fit: BoxFit.cover,
+      errorBuilder: (_, __, ___) {
+        return Container(
+          width: width,
+          height: height,
+          color: const Color(0xFFE5EEE8),
+          child: const Icon(
+            Icons.auto_awesome_rounded,
+            color: teal,
+            size: 32,
+          ),
+        );
+      },
+    );
+  }
+}
+
+// DATA MODELS
+
+class Activity {
+  final String title;
+  final String category;
+  final String age;
+  final String duration;
+  final String image;
+  final String description;
+  final Color color;
+  final bool isPopular;
+  final bool isNew;
+  final String type;
+  final String materials;
+
+  const Activity({
+    required this.title,
+    required this.category,
+    required this.age,
+    required this.duration,
+    required this.image,
+    required this.description,
+    required this.color,
+    this.isPopular = false,
+    this.isNew = false,
+    this.type = 'Indoor',
+    this.materials = 'Nothing needed',
+  });
+}
+
+class _Category {
+  final String title;
+  final String subtitle;
+  final String image;
+  final Color color;
+  final IconData icon;
+
+  const _Category({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.color,
+    required this.icon,
+  });
+}
+
+class _Adventure {
+  final String title;
+  final String subtitle;
+  final String image;
+  final Color color;
+  final String type;
+
+  const _Adventure({
+    required this.title,
+    required this.subtitle,
+    required this.image,
+    required this.color,
+    required this.type,
+  });
+}
+
+class _Challenge {
+  final String title;
+  final String subtitle;
+  final String duration;
+  final IconData icon;
+  final Color color;
+
+  const _Challenge({
+    required this.title,
+    required this.subtitle,
+    required this.duration,
+    required this.icon,
+    required this.color,
+  });
+}
+
+class _ParentTip {
+  final String title;
+  final String description;
+  final String image;
+
+  const _ParentTip({
+    required this.title,
+    required this.description,
+    required this.image,
+  });
+}
+
+class _NavItem {
+  final IconData icon;
+  final String label;
+
+  const _NavItem(this.icon, this.label);
 }
