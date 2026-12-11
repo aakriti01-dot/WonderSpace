@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
-import 'package:google_fonts/google_fonts.dart';
+
 import '../services/auth_service.dart';
 
 class SignupScreen extends StatefulWidget {
@@ -39,7 +39,6 @@ class _SignupScreenState extends State<SignupScreen> {
         .showSnackBar(SnackBar(content: Text(message)));
   }
 
-
   Future<void> _submit() async {
     if (_submitting) return;
     if (!_formKey.currentState!.validate()) return;
@@ -63,79 +62,21 @@ class _SignupScreenState extends State<SignupScreen> {
         confirmPassword: _confirm.text,
         acceptedTerms: _acceptedTerms,
       );
-
       if (!mounted) return;
-
-      if (message != null) {
-        setState(() {
-          _status = message;
-          _registered = false;
-        });
-        return;
+      if (message == null) {
+        _formKey.currentState!.reset();
+        _name.clear();
+        _email.clear();
+        _password.clear();
+        _confirm.clear();
       }
-
-      // Clear the registration fields after success.
-      _formKey.currentState!.reset();
-      _name.clear();
-      _email.clear();
-      _password.clear();
-      _confirm.clear();
-
       setState(() {
-        _acceptedTerms = false;
-        _registered = true;
+        _registered = message == null;
+        _status = message ?? 'Your account was created.';
+        if (_registered) _acceptedTerms = false;
       });
-
-      // Show successful registration confirmation.
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: false,
-        builder: (dialogContext) {
-          return AlertDialog(
-            backgroundColor: const Color(0xFFFAF7F2),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(24),
-            ),
-            title: Text(
-              'Welcome to WonderSpace!',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.fredoka(
-                fontSize: 24,
-                fontWeight: FontWeight.w700,
-                color: const Color(0xFF5D8A85),
-              ),
-            ),
-            content: Text(
-              'Your account has been created successfully. Your adventure starts here!',
-              textAlign: TextAlign.center,
-              style: GoogleFonts.nunito(
-                fontSize: 15,
-                color: const Color(0xFF433946),
-              ),
-            ),
-            actionsAlignment: MainAxisAlignment.center,
-            actions: [
-              FilledButton(
-                style: FilledButton.styleFrom(
-                  backgroundColor: const Color(0xFF5D8A85),
-                  foregroundColor: Colors.white,
-                  minimumSize: const Size(150, 46),
-                  shape: const StadiumBorder(),
-                ),
-                onPressed: () {
-                  Navigator.of(dialogContext).pop();
-                  Navigator.of(context).pop();
-                },
-                child: const Text('Continue to Login'),
-              ),
-            ],
-          );
-        },
-      );
     } finally {
-      if (mounted) {
-        setState(() => _submitting = false);
-      }
+      if (mounted) setState(() => _submitting = false);
     }
   }
 
@@ -239,22 +180,16 @@ class _SignupScreenState extends State<SignupScreen> {
                     Text(
                       'Come on in, little explorer!',
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.fredoka(
-                        fontSize: 28,
-                        fontWeight: FontWeight.w700,
-                        letterSpacing: -1,
+                      style: theme.textTheme.headlineMedium?.copyWith(
                         color: const Color(0xFF5D8A85),
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    const Text(
                       "There's so much waiting for you to discover.",
                       textAlign: TextAlign.center,
-                      style: GoogleFonts.nunito(
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
-                        color: const Color(0xFFBA6D4D),
-                      ),
+                      style: TextStyle(color: Color(0xFFBA6D4D)),
                     ),
                     const SizedBox(height: 16),
                     Row(
@@ -431,7 +366,7 @@ Widget _blendedSignupArtwork() {
                   top: 0,
                   bottom: 0,
                   child: Image.asset(
-                    'assets/images/wonderspace_signup_kids.png',
+                    'assets/wonderspace_signup_kids.png',
                     fit: BoxFit.contain,
                     excludeFromSemantics: true,
                   ),

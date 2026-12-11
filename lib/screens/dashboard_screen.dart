@@ -391,6 +391,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           slivers: [
             SliverToBoxAdapter(child: _buildHeader()),
             SliverToBoxAdapter(child: _buildSearch()),
+            SliverToBoxAdapter(child: _buildGreeting()),
             SliverToBoxAdapter(child: _buildTodaysPick()),
             SliverToBoxAdapter(child: _buildCategories()),
             SliverToBoxAdapter(child: _buildContinueSection()),
@@ -417,61 +418,35 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          Image.asset(
-            'assets/images/wonderspace_logo.png',
-            height: 65,
-            width: 68,
-            fit: BoxFit.contain,
-            errorBuilder: (_, __, ___) => const Icon(
-              Icons.cloud_rounded,
-              color: teal,
-              size: 48,
+          RichText(
+            text: TextSpan(
+              style: GoogleFonts.fredoka(
+                fontSize: 32,
+                fontWeight: FontWeight.w600,
+                letterSpacing: -0.5,
+                height: 1,
+              ),
+              children: const [
+                TextSpan(text: 'W', style: TextStyle(color: Color(0xFF397F78))),
+                TextSpan(text: 'o', style: TextStyle(color: Color(0xFFEAC182))),
+                TextSpan(text: 'n', style: TextStyle(color: Color(0xFFD3876E))),
+                TextSpan(text: 'd', style: TextStyle(color: Color(0xFF79A77B))),
+                TextSpan(text: 'e', style: TextStyle(color: Color(0xFFEAC182))),
+                TextSpan(text: 'r', style: TextStyle(color: Color(0xFF397F78))),
+                TextSpan(text: 's', style: TextStyle(color: Color(0xFFD3876E))),
+                TextSpan(text: 'p', style: TextStyle(color: Color(0xFF79A77B))),
+                TextSpan(text: 'a', style: TextStyle(color: Color(0xFFEAC182))),
+                TextSpan(text: 'c', style: TextStyle(color: Color(0xFF397F78))),
+                TextSpan(text: 'e', style: TextStyle(color: Color(0xFFD3876E))),
+              ],
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: FutureBuilder<String?>(
-              future: _parentNameFuture,
-              builder: (context, snapshot) {
-                final name = snapshot.data ?? 'there';
-
-                return Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      '$greeting, $name!',
-                      maxLines: 2,
-                      softWrap: true,
-                      overflow: TextOverflow.visible,
-                      style: GoogleFonts.nunito(
-                        color: dark,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w900,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      'Ready for a little adventure? ✨',
-                      maxLines: 2,
-                      style: GoogleFonts.nunito(
-                        color: dark.withValues(alpha: 0.65),
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                );
-              },
-            ),
-          ),
-          const SizedBox(width: 5),
+          const Spacer(),
           _roundIconButton(
             Icons.notifications_none_rounded,
                 () => _showMessage('You are all caught up!'),
           ),
-          const SizedBox(width: 5),
+          const SizedBox(width: 8),
           _roundIconButton(
             Icons.person_outline_rounded,
                 () => widget.onProfileTap?.call(),
@@ -541,6 +516,43 @@ class _DashboardScreenState extends State<DashboardScreen> {
             contentPadding: const EdgeInsets.symmetric(vertical: 15),
           ),
         ),
+      ),
+    );
+  }
+
+  // GREETING - NOW BELOW SEARCH BAR
+
+  Widget _buildGreeting() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
+      child: FutureBuilder<String?>(
+        future: _parentNameFuture,
+        builder: (context, snapshot) {
+          final name = snapshot.data ?? 'there';
+
+          return Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '$greeting, $name!',
+                style: GoogleFonts.nunito(
+                  color: dark,
+                  fontSize: 21,
+                  fontWeight: FontWeight.w900,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                'Ready for a little adventure? ✨',
+                style: GoogleFonts.nunito(
+                  color: dark.withValues(alpha: 0.65),
+                  fontSize: 12,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ],
+          );
+        },
       ),
     );
   }
@@ -645,9 +657,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final activity = todaysPick;
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 23),
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 18),
       child: Container(
-        padding: const EdgeInsets.all(14),
+        padding: const EdgeInsets.all(11),
         decoration: BoxDecoration(
           color: const Color(0xFFE8EEE2),
           borderRadius: BorderRadius.circular(23),
@@ -679,18 +691,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 10),
             Row(
               children: [
                 ClipRRect(
-                  borderRadius: BorderRadius.circular(17),
+                  borderRadius: BorderRadius.circular(15),
                   child: _activityImage(
                     activity.image,
-                    width: 112,
-                    height: 115,
+                    width: 100,
+                    height: 100,
                   ),
                 ),
-                const SizedBox(width: 13),
+                const SizedBox(width: 11),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -698,7 +710,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       Text(
                         activity.title,
                         style: GoogleFonts.nunito(
-                          fontSize: 19,
+                          fontSize: 17,
                           color: dark,
                           fontWeight: FontWeight.w900,
                         ),
@@ -714,7 +726,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           height: 1.35,
                         ),
                       ),
-                      const SizedBox(height: 9),
+                      const SizedBox(height: 7),
                       Wrap(
                         spacing: 9,
                         children: [
@@ -722,16 +734,16 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           _smallInfo(Icons.child_care_rounded, activity.age),
                         ],
                       ),
-                      const SizedBox(height: 9),
+                      const SizedBox(height: 8),
                       SizedBox(
-                        height: 32,
+                        height: 30,
                         child: ElevatedButton(
                           onPressed: () => _openActivity(activity.title),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: teal,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(
-                              horizontal: 13,
+                              horizontal: 12,
                             ),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
