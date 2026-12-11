@@ -2,7 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
-import '../../screens/story_library_screen.dart';
+import '../../screens/firestore_story_library_screen.dart';
 import 'activity_library.dart';
 
 const _projectId = 'wonderspace-fd722';
@@ -86,7 +86,7 @@ class _ActivityRoleGateState extends State<_ActivityRoleGate> {
           firestore: _firestore,
           showManagement: snapshot.data == true,
           onStoryWorldTap: () => Navigator.of(context).push<void>(
-            MaterialPageRoute<void>(builder: (_) => const StoryLibraryScreen()),
+            MaterialPageRoute<void>(builder: (_) => const FirestoreStoryLibraryScreen()),
           ),
         );
       },

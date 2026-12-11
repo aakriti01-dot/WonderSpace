@@ -30,6 +30,7 @@ class StoryLibraryStory {
     required this.description,
     required this.illustration,
     required this.readMinutes,
+    this.paragraphs,
   });
 
   final String id;
@@ -38,6 +39,7 @@ class StoryLibraryStory {
   final String description;
   final String illustration;
   final int readMinutes;
+  final List<String>? paragraphs;
 }
 
 const _sampleStories = [
@@ -222,7 +224,7 @@ class _StoryLibraryScreenState extends State<StoryLibraryScreen> {
 
   Future<void> _open(StoryLibraryStory story) async {
     final openStory = widget.onOpenStory;
-    final paragraphs = _sampleStoryText[story.id];
+    final paragraphs = story.paragraphs ?? _sampleStoryText[story.id];
     final canRead = openStory != null || paragraphs != null;
 
     final read = await showModalBottomSheet<bool>(

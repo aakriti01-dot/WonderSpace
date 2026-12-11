@@ -1,0 +1,4 @@
+    match /stories/{storyId} {
+      allow get, list: if request.auth != null &&
+        resource.data.status == 'published';
+    }
