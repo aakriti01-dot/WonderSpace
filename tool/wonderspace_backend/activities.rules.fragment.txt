@@ -1,0 +1,51 @@
+// Insert inside match /databases/{database}/documents, alongside existing rules.
+// Check overlapping matches on activities and activityAdmins before publishing.
+    function canManageWonderSpaceActivities() {
+      return request.auth != null &&
+        exists(/databases/$(database)/documents/activityAdmins/$(request.auth.uid));
+    }
+
+    function validWonderSpaceActivity(data) {
+      return data.keys().hasAll([
+          'title', 'library', 'setting', 'minAge', 'maxAge', 'minutes',
+          'minPlayers', 'maxPlayers', 'materials', 'instructions', 'story',
+          'relatedId', 'status', 'revision', 'updatedAt'
+        ]) &&
+        data.keys().hasOnly([
+          'title', 'library', 'setting', 'minAge', 'maxAge', 'minutes',
+          'minPlayers', 'maxPlayers', 'materials', 'instructions', 'story',
+          'relatedId', 'status', 'revision', 'updatedAt'
+        ]) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
+        data.library in ['story', 'play', 'creative'] &&
+        data.setting in ['indoor', 'outdoor', 'either'] &&
+        data.status in ['draft', 'published', 'archived'] &&
+        data.minAge is int && data.maxAge is int &&
+        data.minAge >= 3 && data.maxAge <= 12 && data.minAge <= data.maxAge &&
+        data.minutes is int && data.minutes >= 1 && data.minutes <= 480 &&
+        data.minPlayers is int && data.maxPlayers is int &&
+        data.minPlayers >= 1 && data.minPlayers <= data.maxPlayers && data.maxPlayers <= 100 &&
+        data.materials is string && data.materials.size() <= 4000 &&
+        data.instructions is string && data.instructions.size() >= 1 && data.instructions.size() <= 12000 &&
+        (data.library == 'story'
+          ? (data.story is string && data.story.size() > 0 && data.story.size() <= 12000)
+          : (data.story == null && data.relatedId == null)) &&
+        (data.relatedId == null ||
+          (data.relatedId is string && data.relatedId.size() >= 1 && data.relatedId.size() <= 128)) &&
+        data.revision is int && data.updatedAt == request.time;
+    }
+
+    match /activities/{activityId} {
+      allow get, list: if canManageWonderSpaceActivities() ||
+        (request.auth != null && resource.data.status == 'published');
+      allow create: if canManageWonderSpaceActivities() &&
+        validWonderSpaceActivity(request.resource.data) && request.resource.data.revision == 1;
+      allow update: if canManageWonderSpaceActivities() &&
+        validWonderSpaceActivity(request.resource.data) &&
+        request.resource.data.revision == resource.data.revision + 1;
+    }
+
+    // Only a trusted Admin SDK or console operator can grant a role.
+    match /activityAdmins/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+    }

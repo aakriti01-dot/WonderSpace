@@ -1,0 +1,8 @@
+    match /users/{uid}/onboarding/v1 {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.keys().hasOnly(['outcome', 'finishedAt']) &&
+        request.resource.data.keys().hasAll(['outcome', 'finishedAt']) &&
+        request.resource.data.outcome in ['completed', 'skipped'] &&
+        request.resource.data.finishedAt == request.time;
+    }

@@ -1,3 +1,4 @@
+import 'onboarding_after_sign_in.dart';
 import 'signup_screen.dart';
 
 import 'package:flutter/material.dart';
@@ -50,7 +51,8 @@ class _LoginScreenState extends State<LoginScreen> {
       );
 
       if (!mounted) return;
-      _showMessage('Welcome back to WonderSpace! ✨');
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) openWonderSpaceAfterSignIn(context, user.uid);
     } on FirebaseAuthException catch (e) {
       String message;
 
@@ -108,7 +110,8 @@ class _LoginScreenState extends State<LoginScreen> {
       await FirebaseAuth.instance.signInWithCredential(credential);
 
       if (!mounted) return;
-      _showMessage('Welcome to WonderSpace! ✨');
+      final user = FirebaseAuth.instance.currentUser;
+      if (user != null) openWonderSpaceAfterSignIn(context, user.uid);
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       _showMessage(e.message ?? 'Google sign-in failed.');

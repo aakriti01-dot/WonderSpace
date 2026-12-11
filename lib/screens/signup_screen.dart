@@ -1,3 +1,5 @@
+import 'onboarding_after_sign_in.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
@@ -75,6 +77,10 @@ class _SignupScreenState extends State<SignupScreen> {
         _status = message ?? 'Your account was created.';
         if (_registered) _acceptedTerms = false;
       });
+      if (message == null) {
+        final user = FirebaseAuth.instance.currentUser;
+      if (user != null) openWonderSpaceAfterSignIn(context, user.uid);
+      }
     } finally {
       if (mounted) setState(() => _submitting = false);
     }
