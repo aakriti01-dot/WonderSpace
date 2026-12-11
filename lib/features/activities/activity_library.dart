@@ -243,10 +243,12 @@ class ActivityLibraryScreen extends StatefulWidget {
     super.key,
     this.showManagement = false,
     this.firestore,
+    this.onStoryWorldTap,
   });
 
   final bool showManagement;
   final FirebaseFirestore? firestore;
+  final VoidCallback? onStoryWorldTap;
 
   @override
   State<ActivityLibraryScreen> createState() => _ActivityLibraryScreenState();
@@ -410,6 +412,15 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
                   _smallActivityHeader(text),
+                  if (widget.onStoryWorldTap != null)
+                    Align(
+                      alignment: AlignmentDirectional.centerStart,
+                      child: TextButton.icon(
+                        onPressed: widget.onStoryWorldTap,
+                        icon: const Icon(Icons.auto_stories_outlined),
+                        label: const Text('Browse Story World'),
+                      ),
+                    ),
                   const SizedBox(height: 10),
 
                   Row(
