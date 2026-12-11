@@ -1,67 +1,85 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart';
 
 class ChildService {
   final FirebaseFirestore _firestore = FirebaseFirestore.instance;
   final FirebaseAuth _auth = FirebaseAuth.instance;
 
-  // Get the currently logged-in parent's UID.
-  String get _parentId {
+  // Reference to the currently logged-in parent's children collection.
+  CollectionReference<Map<String, dynamic>> get _childrenCollection {
     final user = _auth.currentUser;
 
     if (user == null) {
       throw Exception('Please log in first.');
     }
 
-    return user.uid;
-  }
-
-  // Reference to the parent's children collection.
-  CollectionReference<Map<String, dynamic>> get _childrenCollection {
-    return _firestore
-        .collection('users')
-        .doc(_parentId)
-        .collection('children');
+    return _firestore.collection('users').doc(user.uid).collection('children');
   }
 
   // Add a new child profile.
+
   Future<String> addChild({
     required String name,
     required int age,
     String? gender,
   }) async {
-    if (name.trim().isEmpty) {
-      throw Exception('Child name cannot be empty.');
+    try {
+      final user = _auth.currentUser;
+
+      if (user == null) {
+        throw Exception('No logged-in user found. Please log in again.');
+      }
+
+      if (name.trim().isEmpty) {
+        throw Exception('Child name cannot be empty.');
+      }
+
+      if (age < 3 || age > 12) {
+        throw Exception('Child age must be between 3 and 12.');
+      }
+
+      final doc = await _firestore
+          .collection('users')
+          .doc(user.uid)
+          .collection('children')
+          .add({
+        'name': name.trim(),
+        'age': age,
+        'gender': gender,
+        'createdAt': FieldValue.serverTimestamp(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+
+      debugPrint('Child profile created: ${doc.id}');
+      return doc.id;
+    } catch (e) {
+      debugPrint('CHILD PROFILE ERROR: $e');
+      rethrow;
     }
-
-    if (age < 3 || age > 12) {
-      throw Exception('Child age must be between 3 and 12.');
-    }
-
-    final doc = await _childrenCollection.add({
-      'name': name.trim(),
-      'age': age,
-      'gender': gender,
-      'createdAt': FieldValue.serverTimestamp(),
-      'updatedAt': FieldValue.serverTimestamp(),
-    });
-
-    return doc.id;
   }
 
-  // Get all child profiles.
+  // Get all child profiles safely.
   Stream<QuerySnapshot<Map<String, dynamic>>> getChildren() {
-    return _childrenCollection
+    final user = _auth.currentUser;
+
+    if (user == null) {
+      return const Stream.empty();
+    }
+
+    return _firestore
+        .collection('users')
+        .doc(user.uid)
+        .collection('children')
         .orderBy('createdAt', descending: false)
         .snapshots();
   }
 
   // Get one child profile.
   Future<DocumentSnapshot<Map<String, dynamic>>> getChild(
-      String childId,
-      ) {
-    return _childrenCollection.doc(childId).get();
+    String childId,
+  ) async {
+    return await _childrenCollection.doc(childId).get();
   }
 
   // Update an existing child profile.

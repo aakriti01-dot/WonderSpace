@@ -1,8 +1,10 @@
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
+
+import 'child_profile_screen.dart';
+import '../services/child_service.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onActivityManagementTap;
@@ -27,6 +29,7 @@ class DashboardScreen extends StatefulWidget {
 }
 
 class _DashboardScreenState extends State<DashboardScreen> {
+  final ChildService _childService = ChildService();
   static const Color cream = Color(0xFFFAF7F1);
   static const Color teal = Color(0xFF5D8A85);
   static const Color mustard = Color(0xFFD9AE54);
@@ -229,19 +232,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _ParentTip(
       title: 'Make reading a little ritual',
       description:
-      'Ten minutes of shared reading can become a beautiful daily habit.',
+          'Ten minutes of shared reading can become a beautiful daily habit.',
       image: 'assets/activity_cards/story-world.webp',
     ),
     _ParentTip(
       title: 'Let imagination lead',
-      description:
-      'Give children the freedom to explore their own ideas while creating.',
+      description: 'Give children the freedom to explore their own ideas while creating.',
       image: 'assets/activity_cards/creative-corner.webp',
     ),
     _ParentTip(
       title: 'Make time for outdoor play',
-      description:
-      'A little time outside can inspire curiosity and discovery.',
+      description: 'A little time outside can inspire curiosity and discovery.',
       image: 'assets/activity_cards/nature-colour-hunt.webp',
     ),
   ];
@@ -268,11 +269,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
         return fullName.split(' ').first;
       }
 
-      return user.displayName?.split(' ').first ??
-          user.email?.split('@').first;
+      return user.displayName?.split(' ').first ?? user.email?.split('@').first;
     } catch (_) {
-      return user.displayName?.split(' ').first ??
-          user.email?.split('@').first;
+      return user.displayName?.split(' ').first ?? user.email?.split('@').first;
     }
   }
 
@@ -399,6 +398,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
             SliverToBoxAdapter(child: _buildDailyChallenge()),
             SliverToBoxAdapter(child: _buildAdventureSection()),
             SliverToBoxAdapter(child: _buildSeasonalCorner()),
+            SliverToBoxAdapter(child: _buildChildProfileCard()),
             SliverToBoxAdapter(child: _buildParentWorkspace()),
             SliverToBoxAdapter(child: _buildJourneySection()),
             SliverToBoxAdapter(child: _buildParentTip()),
@@ -427,29 +427,62 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 height: 1,
               ),
               children: const [
-                TextSpan(text: 'W', style: TextStyle(color: Color(0xFF397F78))),
-                TextSpan(text: 'o', style: TextStyle(color: Color(0xFFEAC182))),
-                TextSpan(text: 'n', style: TextStyle(color: Color(0xFFD3876E))),
-                TextSpan(text: 'd', style: TextStyle(color: Color(0xFF79A77B))),
-                TextSpan(text: 'e', style: TextStyle(color: Color(0xFFEAC182))),
-                TextSpan(text: 'r', style: TextStyle(color: Color(0xFF397F78))),
-                TextSpan(text: 's', style: TextStyle(color: Color(0xFFD3876E))),
-                TextSpan(text: 'p', style: TextStyle(color: Color(0xFF79A77B))),
-                TextSpan(text: 'a', style: TextStyle(color: Color(0xFFEAC182))),
-                TextSpan(text: 'c', style: TextStyle(color: Color(0xFF397F78))),
-                TextSpan(text: 'e', style: TextStyle(color: Color(0xFFD3876E))),
+                TextSpan(
+                  text: 'W',
+                  style: TextStyle(color: Color(0xFF397F78)),
+                ),
+                TextSpan(
+                  text: 'o',
+                  style: TextStyle(color: Color(0xFFEAC182)),
+                ),
+                TextSpan(
+                  text: 'n',
+                  style: TextStyle(color: Color(0xFFD3876E)),
+                ),
+                TextSpan(
+                  text: 'd',
+                  style: TextStyle(color: Color(0xFF79A77B)),
+                ),
+                TextSpan(
+                  text: 'e',
+                  style: TextStyle(color: Color(0xFFEAC182)),
+                ),
+                TextSpan(
+                  text: 'r',
+                  style: TextStyle(color: Color(0xFF397F78)),
+                ),
+                TextSpan(
+                  text: 's',
+                  style: TextStyle(color: Color(0xFFD3876E)),
+                ),
+                TextSpan(
+                  text: 'p',
+                  style: TextStyle(color: Color(0xFF79A77B)),
+                ),
+                TextSpan(
+                  text: 'a',
+                  style: TextStyle(color: Color(0xFFEAC182)),
+                ),
+                TextSpan(
+                  text: 'c',
+                  style: TextStyle(color: Color(0xFF397F78)),
+                ),
+                TextSpan(
+                  text: 'e',
+                  style: TextStyle(color: Color(0xFFD3876E)),
+                ),
               ],
             ),
           ),
           const Spacer(),
           _roundIconButton(
             Icons.notifications_none_rounded,
-                () => _showMessage('You are all caught up!'),
+            () => _showMessage('You are all caught up!'),
           ),
           const SizedBox(width: 8),
           _roundIconButton(
             Icons.person_outline_rounded,
-                () => widget.onProfileTap?.call(),
+            () => widget.onProfileTap?.call(),
           ),
         ],
       ),
@@ -501,16 +534,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
               color: Colors.grey.shade500,
               fontSize: 13,
             ),
-            prefixIcon: const Icon(
-              Icons.search_rounded,
-              color: teal,
-            ),
+            prefixIcon: const Icon(Icons.search_rounded, color: teal),
             suffixIcon: IconButton(
               onPressed: _showFilters,
-              icon: const Icon(
-                Icons.tune_rounded,
-                color: terracotta,
-              ),
+              icon: const Icon(Icons.tune_rounded, color: terracotta),
             ),
             border: InputBorder.none,
             contentPadding: const EdgeInsets.symmetric(vertical: 15),
@@ -520,7 +547,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
-  // GREETING - NOW BELOW SEARCH BAR
+  // GREETING
 
   Widget _buildGreeting() {
     return Padding(
@@ -635,9 +662,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                       ),
                       child: Text(
                         'Explore activities',
-                        style: GoogleFonts.nunito(
-                          fontWeight: FontWeight.w800,
-                        ),
+                        style: GoogleFonts.nunito(fontWeight: FontWeight.w800),
                       ),
                     ),
                   ),
@@ -742,9 +767,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                           style: ElevatedButton.styleFrom(
                             backgroundColor: teal,
                             foregroundColor: Colors.white,
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 12,
-                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
                             elevation: 0,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(11),
@@ -1039,11 +1062,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             ClipRRect(
               borderRadius: BorderRadius.circular(13),
-              child: _activityImage(
-                image,
-                width: double.infinity,
-                height: 105,
-              ),
+              child: _activityImage(image, width: double.infinity, height: 105),
             ),
             const SizedBox(height: 9),
             Text(
@@ -1071,9 +1090,9 @@ class _DashboardScreenState extends State<DashboardScreen> {
   // DAILY CHALLENGE
 
   Widget _buildDailyChallenge() {
-    final challenge = challenges[
-    DateTime.now().difference(DateTime(2026, 1, 1)).inDays %
-        challenges.length];
+    final challenge =
+        challenges[DateTime.now().difference(DateTime(2026, 1, 1)).inDays %
+            challenges.length];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
@@ -1120,11 +1139,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: Colors.white.withValues(alpha: 0.65),
                     borderRadius: BorderRadius.circular(17),
                   ),
-                  child: Icon(
-                    challenge.icon,
-                    color: teal,
-                    size: 35,
-                  ),
+                  child: Icon(challenge.icon, color: teal, size: 35),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1175,10 +1190,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _sectionTitle(
-            'Pick your adventure',
-            'What are we in the mood for?',
-          ),
+          _sectionTitle('Pick your adventure', 'What are we in the mood for?'),
           const SizedBox(height: 12),
           SizedBox(
             height: 153,
@@ -1285,7 +1297,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 14),
                 ...items.map(
-                      (activity) => ListTile(
+                  (activity) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
@@ -1335,10 +1347,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         padding: const EdgeInsets.all(14),
         decoration: BoxDecoration(
           gradient: const LinearGradient(
-            colors: [
-              Color(0xFFF4E6D5),
-              Color(0xFFE9E8D9),
-            ],
+            colors: [Color(0xFFF4E6D5), Color(0xFFE9E8D9)],
             begin: Alignment.topLeft,
             end: Alignment.bottomRight,
           ),
@@ -1370,9 +1379,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
                   ),
                   const SizedBox(height: 9),
                   GestureDetector(
-                    onTap: () => _showMessage(
-                      'Seasonal activities are coming soon!',
-                    ),
+                    onTap: () =>
+                        _showMessage('Seasonal activities are coming soon!'),
                     child: Text(
                       'Discover celebrations →',
                       style: GoogleFonts.nunito(
@@ -1386,10 +1394,219 @@ class _DashboardScreenState extends State<DashboardScreen> {
               ),
             ),
             const SizedBox(width: 10),
-            const Icon(
-              Icons.celebration_rounded,
-              size: 75,
-              color: terracotta,
+            const Icon(Icons.celebration_rounded, size: 75, color: terracotta),
+          ],
+        ),
+      ),
+    );
+  }
+
+  // CHILD PROFILE
+
+  Widget _buildChildProfileCard() {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
+      child: Container(
+        padding: const EdgeInsets.all(18),
+        decoration: BoxDecoration(
+          color: const Color(0xFFE5EEE8),
+          borderRadius: BorderRadius.circular(22),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                Container(
+                  padding: const EdgeInsets.all(11),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                  child: const Icon(
+                    Icons.child_care_rounded,
+                    color: teal,
+                    size: 27,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Your Little Ones',
+                        style: GoogleFonts.nunito(
+                          color: dark,
+                          fontSize: 17,
+                          fontWeight: FontWeight.w900,
+                        ),
+                      ),
+                      Text(
+                        'Manage your children’s profiles',
+                        style: GoogleFonts.nunito(
+                          color: dark.withOpacity(0.7),
+                          fontSize: 11,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 18),
+            StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+              stream: _childService.getChildren(),
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(
+                    child: Padding(
+                      padding: EdgeInsets.all(15),
+                      child: CircularProgressIndicator(color: teal),
+                    ),
+                  );
+                }
+
+                if (snapshot.hasError) {
+                  return Text(
+                    'Unable to load child profiles. Please try again.',
+                    style: GoogleFonts.nunito(color: dark, fontSize: 12),
+                  );
+                }
+
+                final children = snapshot.data?.docs ?? [];
+
+                if (children.isEmpty) {
+                  return Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          const Icon(Icons.face_rounded, size: 42, color: teal),
+                          const SizedBox(height: 8),
+                          Text(
+                            'No child profiles yet!',
+                            style: GoogleFonts.nunito(
+                              color: dark,
+                              fontWeight: FontWeight.w800,
+                              fontSize: 14,
+                            ),
+                          ),
+                          Text(
+                            'Add your little one to get started.',
+                            style: GoogleFonts.nunito(
+                              color: dark.withOpacity(0.7),
+                              fontSize: 11,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  );
+                }
+
+                return Column(
+                  children: children.map((document) {
+                    final child = document.data();
+                    final name = child['name']?.toString() ?? 'Child';
+                    final age = child['age']?.toString() ?? '';
+
+                    return Container(
+                      margin: const EdgeInsets.only(bottom: 10),
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      child: Row(
+                        children: [
+                          Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: const Color(0xFFFFE8C7),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: const Icon(
+                              Icons.face_rounded,
+                              color: Color(0xFFBA6D4D),
+                              size: 25,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  name,
+                                  style: GoogleFonts.nunito(
+                                    color: dark,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w900,
+                                  ),
+                                ),
+                                Text(
+                                  'Age: $age years',
+                                  style: GoogleFonts.nunito(
+                                    color: dark.withOpacity(0.7),
+                                    fontSize: 11,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          IconButton(
+                            onPressed: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ChildProfileScreen(),
+                                ),
+                              );
+                            },
+                            icon: const Icon(
+                              Icons.edit_rounded,
+                              color: teal,
+                              size: 20,
+                            ),
+                          ),
+                        ],
+                      ),
+                    );
+                  }).toList(),
+                );
+              },
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: () {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => ChildProfileScreen(),
+                    ),
+                  );
+                },
+                icon: const Icon(Icons.add_rounded),
+                label: Text(
+                  'Add Child Profile',
+                  style: GoogleFonts.nunito(
+                    fontWeight: FontWeight.w900,
+                    fontSize: 13,
+                  ),
+                ),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: teal,
+                  foregroundColor: Colors.white,
+                  elevation: 0,
+                  padding: const EdgeInsets.symmetric(vertical: 13),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(13),
+                  ),
+                ),
+              ),
             ),
           ],
         ),
@@ -1487,10 +1704,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 9,
-          vertical: 13,
-        ),
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 13),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(17),
@@ -1521,10 +1735,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               subtitle,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: GoogleFonts.nunito(
-                color: Colors.black54,
-                fontSize: 9,
-              ),
+              style: GoogleFonts.nunito(color: Colors.black54, fontSize: 9),
             ),
           ],
         ),
@@ -1552,11 +1763,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 color: Colors.white.withValues(alpha: 0.7),
                 borderRadius: BorderRadius.circular(18),
               ),
-              child: const Icon(
-                Icons.eco_rounded,
-                color: teal,
-                size: 38,
-              ),
+              child: const Icon(Icons.eco_rounded, color: teal, size: 38),
             ),
             const SizedBox(width: 13),
             Expanded(
@@ -1615,11 +1822,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           children: [
             Row(
               children: [
-                const Icon(
-                  Icons.lightbulb_rounded,
-                  color: mustard,
-                  size: 21,
-                ),
+                const Icon(Icons.lightbulb_rounded, color: mustard, size: 21),
                 const SizedBox(width: 7),
                 Text(
                   'A little wisdom for parents',
@@ -1636,11 +1839,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
               children: [
                 ClipRRect(
                   borderRadius: BorderRadius.circular(13),
-                  child: _activityImage(
-                    tip.image,
-                    width: 88,
-                    height: 85,
-                  ),
+                  child: _activityImage(tip.image, width: 88, height: 85),
                 ),
                 const SizedBox(width: 12),
                 Expanded(
@@ -1699,10 +1898,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
       child: SafeArea(
         top: false,
         child: Padding(
-          padding: const EdgeInsets.symmetric(
-            horizontal: 8,
-            vertical: 8,
-          ),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
           child: Row(
             mainAxisAlignment: MainAxisAlignment.spaceAround,
             children: List.generate(items.length, (index) {
@@ -1785,10 +1981,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _activityImage(
-      String path, {
-        required double width,
-        required double height,
-      }) {
+    String path, {
+    required double width,
+    required double height,
+  }) {
     return Image.asset(
       path,
       width: width,
@@ -1799,11 +1995,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
           width: width,
           height: height,
           color: const Color(0xFFE5EEE8),
-          child: const Icon(
-            Icons.auto_awesome_rounded,
-            color: teal,
-            size: 32,
-          ),
+          child: const Icon(Icons.auto_awesome_rounded, color: teal, size: 32),
         );
       },
     );
