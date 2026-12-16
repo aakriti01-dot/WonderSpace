@@ -33,17 +33,40 @@ class _ActivityStore {
     });
   }
 
+  bool _hasActivityFields(Map<String, dynamic> data) {
+    final title = data['title'];
+    final instructions = data['instructions'];
+    return title is String &&
+        title.trim().isNotEmpty &&
+        instructions is String &&
+        instructions.trim().isNotEmpty &&
+        data['materials'] is String &&
+        data['minAge'] is int &&
+        data['maxAge'] is int &&
+        data['minutes'] is int &&
+        data['minPlayers'] is int &&
+        data['maxPlayers'] is int &&
+        data['revision'] is int &&
+        (data['story'] == null || data['story'] is String) &&
+        _Library.values.any((value) => value.name == data['library']) &&
+        _Setting.values.any((value) => value.name == data['setting']) &&
+        _Publication.values.any((value) => value.name == data['status']);
+  }
+
   Future<List<_ActivityEntry>> load({required bool manager}) async {
     final query = manager
         ? _documents
         : _documents.where('status', isEqualTo: _Publication.published.name);
     final snapshot = await query.get(const GetOptions(source: Source.server));
+    final documents = snapshot.docs
+        .where((doc) => _hasActivityFields(doc.data()))
+        .toList();
     final titles = {
-      for (final doc in snapshot.docs) doc.id: doc.data()['title'] as String,
+      for (final doc in documents) doc.id: doc.data()['title'] as String,
     };
 
     final entries = [
-      for (final doc in snapshot.docs)
+      for (final doc in documents)
         _ActivityEntry(
           _decode(doc.data(), titles),
           _Publication.values.byName(doc.data()['status'] as String),
