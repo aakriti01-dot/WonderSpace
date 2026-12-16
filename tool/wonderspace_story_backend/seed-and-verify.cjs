@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const seed = require('./sample-stories.json');
+const seed = [...require('./sample-stories.json'), ...require('./additional-stories.json')];
 const project = 'demo-wonderspace-stories';
 const firestore = 'http://127.0.0.1:18102/v1/projects/' + project + '/databases/(default)/documents';
 const auth = 'http://127.0.0.1:19102/identitytoolkit.googleapis.com/v1/accounts';
@@ -44,7 +44,7 @@ async function run() {
     });
     assert.equal(result.status, 200, JSON.stringify(result.data));
   }
-  console.log('PASS seeded 12 published stories and one draft in the emulator');
+  console.log('PASS seeded 18 published stories and one draft in the emulator');
 
   const list = (identity, published) => request(firestore + ':runQuery', {
     method: 'POST', token: identity,
@@ -58,12 +58,12 @@ async function run() {
 
   const result = await expect('signed-in user can list published stories', 200, list(token, true));
   const found = result.filter((entry) => entry.document).map((entry) => entry.document);
-  assert.equal(found.length, 12);
+  assert.equal(found.length, 18);
   assert.ok(found.every((story) => !story.name.endsWith('/private-draft')));
   console.log('PASS the published list excludes the draft');
   for (const category of ['animals', 'nature', 'imagination']) {
-    assert.equal(found.filter((story) => story.fields.category.stringValue === category).length, 4);
-    console.log('PASS ' + category + ' has four stories');
+    assert.equal(found.filter((story) => story.fields.category.stringValue === category).length, 6);
+    console.log('PASS ' + category + ' has six stories');
   }
   const read = await expect('signed-in user can open a published story', 200,
     request(firestore + '/stories/' + seed[0].id, {token}));
