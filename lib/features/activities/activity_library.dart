@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 part 'activity_manager.dart';
 part 'activity_firestore.dart';
 part 'activity_gallery.dart';
+part 'play_zone.dart';
 
 const _cream = Color(0xFFFAF7F2);
 const _teal = Color(0xFF5D8A85);
@@ -67,9 +68,9 @@ class _Activity {
 
   String get group => minPlayers == maxPlayers
       ? (minPlayers == 1 ? '1 child' : '$minPlayers children')
-      : '$minPlayers–$maxPlayers children';
+      : '$minPlayers\u2013$maxPlayers children';
 
-  String get ageLabel => 'Ages $minAge–$maxAge';
+  String get ageLabel => 'Ages $minAge\u2013$maxAge';
 }
 
 const _activities = [
@@ -221,7 +222,7 @@ const _activities = [
     materials: [],
     instructions: [
       'Choose a clear play area and agree on its boundaries.',
-      'Try to step on someone’s shadow.',
+      'Try to step on someoneâ€™s shadow.',
       'When a shadow is tagged, swap who is trying to tag.',
     ],
   ),
@@ -266,7 +267,10 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
   void initState() {
     super.initState();
     final firestore = widget.firestore;
-    _store = firestore == null ? null : _ActivityStore(firestore);
+    const samplePlayZone = bool.fromEnvironment('WS_PLAY_ZONE_SAMPLE');
+    _store = firestore == null || samplePlayZone
+        ? null
+        : _ActivityStore(firestore);
     if (_store == null) {
       _catalogue.addAll(
         _activities.map(
@@ -337,11 +341,21 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
     super.dispose();
   }
 
-  void _showGameIdeas(_Setting setting) {
-    setState(() {
-      _library = _Library.play;
-      _setting = setting;
-    });
+  void _showGameIdeas(_Setting setting) => _openPlayZone(setting);
+
+  void _openPlayZone([_Setting? setting]) {
+    final store = _store;
+    final preview = const bool.fromEnvironment('WS_PLAY_ZONE_SAMPLE');
+    Navigator.of(context).push<void>(
+      MaterialPageRoute<void>(
+        builder: (_) => _PlayZoneScreen(
+          initialSetting: setting,
+          load: store == null || preview
+              ? () => Stream.value(_playZoneSamples)
+              : store.watchPublishedGames,
+        ),
+      ),
+    );
   }
 
   void _clearFilters() {
@@ -465,7 +479,13 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                   const SizedBox(height: 12),
                   _ActivityCategoryCards(
                     selected: _library,
-                    onChanged: (library) => setState(() => _library = library),
+                    onChanged: (library) {
+                      if (library == _Library.play) {
+                        _openPlayZone();
+                        return;
+                      }
+                      setState(() => _library = library);
+                    },
                   ),
                   const SizedBox(height: 8),
                   Wrap(
