@@ -1,4 +1,3 @@
-
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
@@ -6,7 +5,6 @@ import 'package:google_fonts/google_fonts.dart';
 
 import '../login_screen.dart';
 import '../../features/activities/activity_library.dart';
-import 'content_management/admin_content_screen.dart';
 
 const Color cream = Color(0xFFFAF7F1);
 const Color green = Color(0xFF354B46);
@@ -31,6 +29,10 @@ TextStyle body({
       color: color,
       fontWeight: weight,
     );
+
+// -----------------------------------------------------------------------------
+// MAIN ADMIN DASHBOARD
+// -----------------------------------------------------------------------------
 
 class AdminDashboardScreen extends StatefulWidget {
   const AdminDashboardScreen({super.key});
@@ -60,6 +62,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   Widget build(BuildContext context) {
     final pages = [
       const AdminOverview(),
+      const AdminAnalyticsPage(),
       const AdminUsersPage(),
       const AdminActivitiesPage(),
       AdminSettingsPage(onLogout: logout),
@@ -72,34 +75,35 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         automaticallyImplyLeading: false,
-        titleSpacing: 20,
+        titleSpacing: 18,
         title: Row(
           children: [
             Container(
-              height: 42,
-              width: 42,
+              height: 43,
+              width: 43,
               decoration: BoxDecoration(
                 color: const Color(0xFFE4EDE2),
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(15),
               ),
               child: const Icon(
                 Icons.auto_awesome_rounded,
                 color: teal,
-                size: 24,
+                size: 25,
               ),
             ),
             const SizedBox(width: 10),
             Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
-                Text('WonderSpace', style: heading(21)),
+                Text('WonderSpace', style: heading(20)),
                 Text(
                   'ADMIN WORKSPACE',
                   style: body(
-                    size: 9,
+                    size: 8,
                     color: teal,
                     weight: FontWeight.w900,
-                  ).copyWith(letterSpacing: 1.5),
+                  ).copyWith(letterSpacing: 1.3),
                 ),
               ],
             ),
@@ -107,9 +111,17 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ),
         actions: [
           IconButton(
-            onPressed: () => setState(() {}),
-            icon: const Icon(Icons.refresh_rounded, color: green),
-            tooltip: 'Refresh',
+            onPressed: () {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(
+                  content: Text('You are all caught up! ✨'),
+                ),
+              );
+            },
+            icon: const Icon(
+              Icons.notifications_none_rounded,
+              color: green,
+            ),
           ),
           const SizedBox(width: 8),
         ],
@@ -134,13 +146,14 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         ),
         child: SafeArea(
           child: Padding(
-            padding: const EdgeInsets.fromLTRB(8, 9, 8, 5),
+            padding: const EdgeInsets.fromLTRB(5, 9, 5, 5),
             child: Row(
               children: [
-                navItem(Icons.space_dashboard_rounded, 'Home', 0),
-                navItem(Icons.people_alt_rounded, 'Users', 1),
-                navItem(Icons.auto_stories_rounded, 'Activities', 2),
-                navItem(Icons.settings_rounded, 'Settings', 3),
+                _navItem(Icons.space_dashboard_rounded, 'Home', 0),
+                _navItem(Icons.analytics_rounded, 'Analytics', 1),
+                _navItem(Icons.people_alt_rounded, 'Users', 2),
+                _navItem(Icons.auto_stories_rounded, 'Activities', 3),
+                _navItem(Icons.settings_rounded, 'Settings', 4),
               ],
             ),
           ),
@@ -149,21 +162,28 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     );
   }
 
-  Widget navItem(IconData icon, String label, int index) {
+  Widget _navItem(IconData icon, String label, int index) {
     final selected = selectedIndex == index;
 
     return Expanded(
       child: InkWell(
-        onTap: () => setState(() => selectedIndex = index),
-        borderRadius: BorderRadius.circular(16),
+        onTap: () {
+          setState(() {
+            selectedIndex = index;
+          });
+        },
+        borderRadius: BorderRadius.circular(14),
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
-          padding: const EdgeInsets.symmetric(vertical: 7),
+          padding: const EdgeInsets.symmetric(
+            vertical: 7,
+            horizontal: 2,
+          ),
           decoration: BoxDecoration(
             color: selected
                 ? const Color(0xFFE7EFE8)
                 : Colors.transparent,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
@@ -171,15 +191,19 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               Icon(
                 icon,
                 color: selected ? teal : Colors.black38,
-                size: 22,
+                size: 21,
               ),
               const SizedBox(height: 3),
               Text(
                 label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
                 style: body(
-                  size: 10,
+                  size: 9,
                   color: selected ? green : Colors.black45,
-                  weight: selected ? FontWeight.w900 : FontWeight.w700,
+                  weight: selected
+                      ? FontWeight.w900
+                      : FontWeight.w700,
                 ),
               ),
             ],
@@ -190,378 +214,535 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 }
 
-// ------------------------------------------------------------
-// OVERVIEW
-// ------------------------------------------------------------
+// -----------------------------------------------------------------------------
+// HOME
+// -----------------------------------------------------------------------------
 
 class AdminOverview extends StatelessWidget {
   const AdminOverview({super.key});
 
   @override
   Widget build(BuildContext context) {
-    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-      stream: FirebaseFirestore.instance.collection('users').snapshots(),
-      builder: (context, userSnapshot) {
-        return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+    return ListView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
+      children: [
+        const WelcomeBanner(),
+        const SizedBox(height: 25),
+
+        const SectionHeading(
+          title: 'Your platform at a glance',
+          subtitle: 'A little overview of your learning world',
+        ),
+
+        const SizedBox(height: 15),
+
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
           stream: FirebaseFirestore.instance
-              .collection('activities')
+              .collection('users')
               .snapshots(),
-          builder: (context, activitySnapshot) {
-            final users = userSnapshot.data?.docs ?? [];
-            final activities = activitySnapshot.data?.docs ?? [];
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(
+                title: 'Users could not be loaded',
+                message: snapshot.error.toString(),
+              );
+            }
+
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const LoadingView();
+            }
+
+            final users = snapshot.data?.docs ?? [];
 
             final parents = users
                 .where((u) => u.data()['role'] == 'parent')
                 .length;
+
             final educators = users
                 .where((u) => u.data()['role'] == 'educator')
                 .length;
+
             final admins = users
                 .where((u) => u.data()['role'] == 'admin')
                 .length;
-            final published = activities
-                .where((a) => a.data()['isPublished'] == true)
-                .length;
 
-            return ListView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+            return Column(
               children: [
-                WelcomeBanner(
-                  userName: FirebaseAuth.instance.currentUser?.displayName,
-                ),
-                const SizedBox(height: 25),
-                const SectionHeading(
-                  title: 'Your platform at a glance',
-                  subtitle: 'A little overview of your learning world',
-                ),
-                const SizedBox(height: 14),
-                if (userSnapshot.hasError || activitySnapshot.hasError)
-                  const DataNotice(
-                    message:
-                    'Dashboard data could not be loaded. Check your Firestore permissions.',
-                  )
-                else if (!userSnapshot.hasData ||
-                    !activitySnapshot.hasData)
-                  const SizedBox(
-                    height: 160,
-                    child: Center(
-                      child: CircularProgressIndicator(color: teal),
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.55,
+                  children: [
+                    MetricCard(
+                      title: 'Total users',
+                      value: '${users.length}',
+                      icon: Icons.people_alt_rounded,
+                      color: const Color(0xFFE2EEEA),
+                      accent: teal,
                     ),
-                  )
-                else ...[
-                    GridView.count(
-                      crossAxisCount: 2,
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      crossAxisSpacing: 12,
-                      mainAxisSpacing: 12,
-                      childAspectRatio: 1.55,
-                      children: [
-                        MetricCard(
-                          title: 'Total users',
-                          value: users.length.toString(),
-                          icon: Icons.people_alt_rounded,
-                          color: const Color(0xFFE2EEEA),
-                          accent: teal,
-                        ),
-                        MetricCard(
-                          title: 'Parents',
-                          value: parents.toString(),
-                          icon: Icons.family_restroom_rounded,
-                          color: const Color(0xFFF7EBCF),
-                          accent: mustard,
-                        ),
-                        MetricCard(
-                          title: 'Educators',
-                          value: educators.toString(),
-                          icon: Icons.school_rounded,
-                          color: const Color(0xFFF2E2D9),
-                          accent: terracotta,
-                        ),
-                        MetricCard(
-                          title: 'Published',
-                          value: published.toString(),
-                          icon: Icons.auto_stories_rounded,
-                          color: const Color(0xFFE8EBDD),
-                          accent: sage,
-                        ),
-                      ],
+                    MetricCard(
+                      title: 'Parents',
+                      value: '$parents',
+                      icon: Icons.family_restroom_rounded,
+                      color: const Color(0xFFF7EBCF),
+                      accent: mustard,
                     ),
-                    const SizedBox(height: 13),
-                    RoleSummary(
-                      parents: parents,
-                      educators: educators,
-                      admins: admins,
-                      total: users.length,
+                    MetricCard(
+                      title: 'Educators',
+                      value: '$educators',
+                      icon: Icons.school_rounded,
+                      color: const Color(0xFFF2E2D9),
+                      accent: terracotta,
+                    ),
+                    MetricCard(
+                      title: 'Administrators',
+                      value: '$admins',
+                      icon: Icons.admin_panel_settings_rounded,
+                      color: const Color(0xFFE8EBDD),
+                      accent: sage,
                     ),
                   ],
-                const SizedBox(height: 28),
-                const SectionHeading(
-                  title: 'Explore WonderSpace',
-                  subtitle: 'Your little learners’ favourite corners',
                 ),
                 const SizedBox(height: 14),
-                ActivityCategoryCard(
-                  title: 'Story World',
-                  subtitle: 'Stories full of imagination',
-                  image: 'assets/activity_cards/story-world.webp',
-                  color: const Color(0xFFF1E3D9),
-                  onTap: () => openActivities(context),
+                RoleSummary(
+                  parents: parents,
+                  educators: educators,
+                  admins: admins,
+                  total: users.length,
                 ),
-                const SizedBox(height: 12),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 25),
+
+        const SectionHeading(
+          title: 'Activity overview',
+          subtitle: 'Your stories, games and creative activities',
+        ),
+
+        const SizedBox(height: 14),
+
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('activities')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(
+                title: 'Activities could not be loaded',
+                message: snapshot.error.toString(),
+              );
+            }
+
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const LoadingView();
+            }
+
+            final activities = snapshot.data?.docs ?? [];
+
+            final active = activities
+                .where((a) => a.data()['isActive'] == true)
+                .length;
+
+            final inactive = activities.length - active;
+
+            return Row(
+              children: [
+                Expanded(
+                  child: MetricCard(
+                    title: 'Total activities',
+                    value: '${activities.length}',
+                    icon: Icons.auto_stories_rounded,
+                    color: const Color(0xFFE2EEEA),
+                    accent: teal,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MetricCard(
+                    title: 'Active activities',
+                    value: '$active',
+                    icon: Icons.check_circle_outline_rounded,
+                    color: const Color(0xFFE8EBDD),
+                    accent: sage,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MetricCard(
+                    title: 'Inactive',
+                    value: '$inactive',
+                    icon: Icons.pause_circle_outline_rounded,
+                    color: const Color(0xFFF7EBCF),
+                    accent: mustard,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 27),
+
+        const SectionHeading(
+          title: 'Explore WonderSpace',
+          subtitle: 'Your little learners’ favourite corners',
+        ),
+
+        const SizedBox(height: 14),
+
+        ActivityCategoryCard(
+          title: 'Story World',
+          subtitle: 'Stories full of imagination',
+          emoji: '📚',
+          color: const Color(0xFFF1E3D9),
+          onTap: () => _openActivities(context),
+        ),
+
+        const SizedBox(height: 12),
+
+        Row(
+          children: [
+            Expanded(
+              child: SmallCategoryCard(
+                title: 'Creative Corner',
+                subtitle: 'Make something lovely',
+                emoji: '🎨',
+                color: const Color(0xFFE6EBDD),
+                onTap: () => _openActivities(context),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: SmallCategoryCard(
+                title: 'Play Zone',
+                subtitle: 'Move, play and learn',
+                emoji: '🎲',
+                color: const Color(0xFFF6EACD),
+                onTap: () => _openActivities(context),
+              ),
+            ),
+          ],
+        ),
+
+        const SizedBox(height: 27),
+
+        const SectionHeading(
+          title: 'Recently added',
+          subtitle: 'Latest activities in your library',
+        ),
+
+        const SizedBox(height: 13),
+
+        const RecentActivities(),
+
+        const SizedBox(height: 25),
+
+        const FooterNote(),
+      ],
+    );
+  }
+
+  void _openActivities(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (_) => ActivityLibraryScreen(
+          showManagement: true,
+          firestore: FirebaseFirestore.instance,
+        ),
+      ),
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// ANALYTICS
+// -----------------------------------------------------------------------------
+
+class AdminAnalyticsPage extends StatefulWidget {
+  const AdminAnalyticsPage({super.key});
+
+  @override
+  State<AdminAnalyticsPage> createState() =>
+      _AdminAnalyticsPageState();
+}
+
+class _AdminAnalyticsPageState extends State<AdminAnalyticsPage> {
+  int selectedPeriod = 7;
+
+  @override
+  Widget build(BuildContext context) {
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 30),
+      children: [
+        Text('Platform analytics', style: heading(27)),
+        const SizedBox(height: 5),
+        Text(
+          'Understand your community and content library.',
+          style: body(size: 12, color: Colors.black54),
+        ),
+        const SizedBox(height: 22),
+
+        Text('User statistics', style: heading(20)),
+        const SizedBox(height: 12),
+
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(message: snapshot.error.toString());
+            }
+
+            if (!snapshot.hasData) {
+              return const LoadingView();
+            }
+
+            final users = snapshot.data!.docs;
+
+            final parents =
+                users.where((u) => u.data()['role'] == 'parent').length;
+
+            final educators =
+                users.where((u) => u.data()['role'] == 'educator').length;
+
+            final admins =
+                users.where((u) => u.data()['role'] == 'admin').length;
+
+            final active =
+                users.where((u) => u.data()['isActive'] == true).length;
+
+            return Column(
+              children: [
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 12,
+                  mainAxisSpacing: 12,
+                  childAspectRatio: 1.55,
+                  children: [
+                    MetricCard(
+                      title: 'Total users',
+                      value: '${users.length}',
+                      icon: Icons.people_alt_rounded,
+                      color: const Color(0xFFE2EEEA),
+                      accent: teal,
+                    ),
+                    MetricCard(
+                      title: 'Parents',
+                      value: '$parents',
+                      icon: Icons.family_restroom_rounded,
+                      color: const Color(0xFFF7EBCF),
+                      accent: mustard,
+                    ),
+                    MetricCard(
+                      title: 'Educators',
+                      value: '$educators',
+                      icon: Icons.school_rounded,
+                      color: const Color(0xFFF2E2D9),
+                      accent: terracotta,
+                    ),
+                    MetricCard(
+                      title: 'Active accounts',
+                      value: '$active',
+                      icon: Icons.verified_user_rounded,
+                      color: const Color(0xFFE8EBDD),
+                      accent: sage,
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 15),
+                RoleSummary(
+                  parents: parents,
+                  educators: educators,
+                  admins: admins,
+                  total: users.length,
+                ),
+                const SizedBox(height: 22),
+                _GrowthSection(
+                  users: users,
+                  selectedPeriod: selectedPeriod,
+                  onPeriodChanged: (value) {
+                    setState(() => selectedPeriod = value);
+                  },
+                ),
+              ],
+            );
+          },
+        ),
+
+        const SizedBox(height: 25),
+
+        Text('Activity statistics', style: heading(20)),
+        const SizedBox(height: 12),
+
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('activities')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(message: snapshot.error.toString());
+            }
+
+            if (!snapshot.hasData) {
+              return const LoadingView();
+            }
+
+            final activities = snapshot.data!.docs;
+
+            final active = activities
+                .where((a) => a.data()['isActive'] == true)
+                .length;
+
+            final categories = <String, int>{};
+
+            for (final activity in activities) {
+              final category =
+              (activity.data()['category'] ?? 'Uncategorised')
+                  .toString();
+
+              categories[category] = (categories[category] ?? 0) + 1;
+            }
+
+            return Column(
+              children: [
                 Row(
                   children: [
                     Expanded(
-                      child: SmallCategoryCard(
-                        title: 'Creative Corner',
-                        subtitle: 'Make something lovely',
-                        image:
-                        'assets/activity_cards/creative-corner.webp',
-                        color: const Color(0xFFE6EBDD),
-                        onTap: () => openActivities(context),
+                      child: MetricCard(
+                        title: 'Total activities',
+                        value: '${activities.length}',
+                        icon: Icons.auto_stories_rounded,
+                        color: const Color(0xFFE2EEEA),
+                        accent: teal,
                       ),
                     ),
                     const SizedBox(width: 12),
                     Expanded(
-                      child: SmallCategoryCard(
-                        title: 'Play Zone',
-                        subtitle: 'Move, play and learn',
-                        image: 'assets/activity_cards/play-zone.webp',
-                        color: const Color(0xFFF6EACD),
-                        onTap: () => openActivities(context),
+                      child: MetricCard(
+                        title: 'Active activities',
+                        value: '$active',
+                        icon: Icons.check_circle_rounded,
+                        color: const Color(0xFFE8EBDD),
+                        accent: sage,
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 27),
-                const SectionHeading(
-                  title: 'Recently added',
-                  subtitle: 'Your latest activities in the library',
-                ),
-                const SizedBox(height: 12),
-                RecentActivities(
-                  activities: activities,
-                  loading: activitySnapshot.connectionState ==
-                      ConnectionState.waiting,
-                ),
-                const SizedBox(height: 25),
-                const FooterNote(),
+                const SizedBox(height: 16),
+                if (categories.isEmpty)
+                  const EmptyView(
+                    title: 'No categories yet',
+                    message: 'Activity categories will appear here.',
+                  )
+                else
+                  ...categories.entries.map(
+                        (entry) => _CategoryAnalyticsTile(
+                      title: entry.key,
+                      count: entry.value,
+                      total: activities.length,
+                    ),
+                  ),
               ],
             );
           },
-        );
-      },
-    );
-  }
+        ),
 
-  void openActivities(BuildContext context) {
-    Navigator.push(
-      context,
-      MaterialPageRoute(
-        builder: (_) => const AdminContentScreen(),
-      ),
-    );
-  }
-}
+        const SizedBox(height: 25),
 
-// ------------------------------------------------------------
-// WELCOME BANNER
-// ------------------------------------------------------------
+        Text('Children statistics', style: heading(20)),
+        const SizedBox(height: 12),
 
-class WelcomeBanner extends StatelessWidget {
-  final String? userName;
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collectionGroup('children')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(
+                title: 'Child statistics unavailable',
+                message: snapshot.error.toString(),
+              );
+            }
 
-  const WelcomeBanner({super.key, this.userName});
+            if (!snapshot.hasData) {
+              return const LoadingView();
+            }
 
-  @override
-  Widget build(BuildContext context) {
-    final name = userName?.trim().isNotEmpty == true
-        ? userName!.trim().split(' ').first
-        : 'Admin';
-
-    return Container(
-      height: 218,
-      clipBehavior: Clip.antiAlias,
-      decoration: BoxDecoration(
-        color: const Color(0xFFE4EDE2),
-        borderRadius: BorderRadius.circular(25),
-      ),
-      child: Stack(
-        children: [
-          Positioned(
-            right: -15,
-            bottom: 0,
-            top: 0,
-            width: 190,
-            child: Image.asset(
-              'assets/images/wonderspace_signup_kids.png',
-              fit: BoxFit.cover,
-              errorBuilder: (_, error, stack) =>
-              const SizedBox.shrink(),
-            ),
-          ),
-          Positioned(
-            left: 0,
-            top: 0,
-            bottom: 0,
-            width: 225,
-            child: DecoratedBox(
-              decoration: BoxDecoration(
-                gradient: LinearGradient(
-                  colors: [
-                    const Color(0xFFE4EDE2),
-                    const Color(0xFFE4EDE2).withValues(alpha: 0.96),
-                    const Color(0xFFE4EDE2).withValues(alpha: 0),
-                  ],
-                  begin: Alignment.centerLeft,
-                  end: Alignment.centerRight,
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(19, 19, 12, 16),
-            child: SizedBox(
-              width: 220,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: 0.8),
-                      borderRadius: BorderRadius.circular(30),
-                    ),
-                    child: Text(
-                      '✦ ADMIN WORKSPACE',
-                      style: body(
-                        size: 9,
-                        color: teal,
-                        weight: FontWeight.w900,
-                      ).copyWith(letterSpacing: 1),
-                    ),
-                  ),
-                  const SizedBox(height: 13),
-                  Text(
-                    'Hello, $name!',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: heading(29),
-                  ),
-                  Text(
-                    'Let’s make learning magical.',
-                    style: body(size: 12),
-                  ),
-                  const Spacer(),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
-                    decoration: BoxDecoration(
-                      color: green,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      'Explore your dashboard  →',
-                      style: body(
-                        size: 10,
-                        color: Colors.white,
-                        weight: FontWeight.w900,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
+            return _InfoTile(
+              title: 'Registered children',
+              value: '${snapshot.data!.docs.length}',
+              subtitle: 'Profiles stored under users/{uid}/children',
+              icon: Icons.child_care_rounded,
+              color: mustard,
+            );
+          },
+        ),
+      ],
     );
   }
 }
 
-// ------------------------------------------------------------
-// STATISTICS
-// ------------------------------------------------------------
+class _GrowthSection extends StatelessWidget {
+  final List<QueryDocumentSnapshot<Map<String, dynamic>>> users;
+  final int selectedPeriod;
+  final ValueChanged<int> onPeriodChanged;
 
-class MetricCard extends StatelessWidget {
-  final String title;
-  final String value;
-  final IconData icon;
-  final Color color;
-  final Color accent;
-
-  const MetricCard({
-    super.key,
-    required this.title,
-    required this.value,
-    required this.icon,
-    required this.color,
-    required this.accent,
+  const _GrowthSection({
+    required this.users,
+    required this.selectedPeriod,
+    required this.onPeriodChanged,
   });
 
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(21),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Icon(icon, color: accent, size: 24),
-              Icon(
-                Icons.north_east_rounded,
-                color: accent.withValues(alpha: 0.6),
-                size: 16,
-              ),
-            ],
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(value, style: heading(27)),
-              Text(
-                title,
-                style: body(size: 11, weight: FontWeight.w900),
-              ),
-            ],
-          ),
-        ],
-      ),
-    );
+  DateTime? _readDate(dynamic value) {
+    if (value is Timestamp) return value.toDate();
+    if (value is DateTime) return value;
+    return null;
   }
-}
-
-class RoleSummary extends StatelessWidget {
-  final int parents;
-  final int educators;
-  final int admins;
-  final int total;
-
-  const RoleSummary({
-    super.key,
-    required this.parents,
-    required this.educators,
-    required this.admins,
-    required this.total,
-  });
 
   @override
   Widget build(BuildContext context) {
+    final now = DateTime.now();
+
+    final start = DateTime(now.year, now.month, now.day)
+        .subtract(Duration(days: selectedPeriod - 1));
+
+    final counts = List<int>.filled(selectedPeriod, 0);
+
+    for (final user in users) {
+      final date = _readDate(user.data()['createdAt']);
+
+      if (date == null) continue;
+
+      final day = DateTime(date.year, date.month, date.day);
+      final index = day.difference(start).inDays;
+
+      if (index >= 0 && index < selectedPeriod) {
+        counts[index]++;
+      }
+    }
+
+    final maximum = counts.fold<int>(
+      0,
+          (previous, value) => value > previous ? value : previous,
+    );
+
+    final total = counts.fold<int>(0, (a, b) => a + b);
+
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(17),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
@@ -569,369 +750,126 @@ class RoleSummary extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Community breakdown', style: heading(17)),
-          const SizedBox(height: 13),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: SizedBox(
-              height: 10,
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  if (total == 0) {
-                    return Container(color: Colors.black12);
-                  }
-
-                  final width = constraints.maxWidth;
-                  return Row(
-                    children: [
-                      Container(
-                        width: width * parents / total,
-                        color: teal,
-                      ),
-                      Container(
-                        width: width * educators / total,
-                        color: mustard,
-                      ),
-                      Container(
-                        width: width * admins / total,
-                        color: terracotta,
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
+          Text('User growth', style: heading(18)),
+          const SizedBox(height: 5),
+          Text(
+            'New registrations based on createdAt.',
+            style: body(size: 11, color: Colors.black54),
           ),
-          const SizedBox(height: 13),
+          const SizedBox(height: 14),
           Wrap(
-            spacing: 16,
-            runSpacing: 8,
-            children: [
-              LegendDot(label: 'Parents ($parents)', color: teal),
-              LegendDot(label: 'Educators ($educators)', color: mustard),
-              LegendDot(label: 'Admins ($admins)', color: terracotta),
-            ],
+            spacing: 8,
+            children: [7, 30, 90].map((days) {
+              return ChoiceChip(
+                label: Text('$days days'),
+                selected: selectedPeriod == days,
+                selectedColor: const Color(0xFFE2EEEA),
+                onSelected: (_) => onPeriodChanged(days),
+              );
+            }).toList(),
           ),
-          if (total == 0)
-            Padding(
-              padding: const EdgeInsets.only(top: 10),
-              child: Text(
-                'No user accounts have been found yet.',
-                style: body(size: 11, color: Colors.black54),
-              ),
+          const SizedBox(height: 18),
+          SizedBox(
+            height: 125,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: List.generate(counts.length, (index) {
+                final height = maximum == 0
+                    ? 5.0
+                    : 90.0 * counts[index] / maximum;
+
+                return Expanded(
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 2),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      children: [
+                        Text(
+                          '${counts[index]}',
+                          style: body(size: 9, color: Colors.black54),
+                        ),
+                        const SizedBox(height: 4),
+                        Container(
+                          height: height,
+                          decoration: BoxDecoration(
+                            color: teal,
+                            borderRadius: BorderRadius.circular(5),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              }),
             ),
+          ),
+          const SizedBox(height: 12),
+          _InfoTile(
+            title: 'New registrations',
+            value: '$total',
+            subtitle: 'During the selected period',
+            icon: Icons.person_add_alt_1_rounded,
+            color: teal,
+          ),
         ],
       ),
     );
   }
 }
 
-class LegendDot extends StatelessWidget {
-  final String label;
-  final Color color;
-
-  const LegendDot({
-    super.key,
-    required this.label,
-    required this.color,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Container(
-          height: 8,
-          width: 8,
-          decoration: BoxDecoration(
-            color: color,
-            shape: BoxShape.circle,
-          ),
-        ),
-        const SizedBox(width: 6),
-        Text(label, style: body(size: 10, color: Colors.black54)),
-      ],
-    );
-  }
-}
-
-// ------------------------------------------------------------
-// ACTIVITY CATEGORY CARDS
-// ------------------------------------------------------------
-
-class ActivityCategoryCard extends StatelessWidget {
+class _CategoryAnalyticsTile extends StatelessWidget {
   final String title;
-  final String subtitle;
-  final String image;
-  final Color color;
-  final VoidCallback onTap;
+  final int count;
+  final int total;
 
-  const ActivityCategoryCard({
-    super.key,
+  const _CategoryAnalyticsTile({
     required this.title,
-    required this.subtitle,
-    required this.image,
-    required this.color,
-    required this.onTap,
+    required this.count,
+    required this.total,
   });
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(21),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: SizedBox(
-          height: 145,
-          child: Row(
+    final progress = total == 0 ? 0.0 : count / total;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
               Expanded(
-                child: Padding(
-                  padding: const EdgeInsets.fromLTRB(17, 15, 5, 15),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Text(title, style: heading(21)),
-                      const SizedBox(height: 5),
-                      Text(subtitle, style: body(size: 11)),
-                      const SizedBox(height: 12),
-                      Text(
-                        'EXPLORE  →',
-                        style: body(
-                          size: 9,
-                          color: teal,
-                          weight: FontWeight.w900,
-                        ).copyWith(letterSpacing: 1),
-                      ),
-                    ],
-                  ),
-                ),
+                child: Text(title, style: body(weight: FontWeight.w900)),
               ),
-              SizedBox(
-                width: 155,
-                height: double.infinity,
-                child: Image.asset(
-                  image,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, error, stack) => const Icon(
-                    Icons.auto_stories_rounded,
-                    size: 45,
-                    color: green,
-                  ),
-                ),
-              ),
+              Text('$count', style: heading(17)),
             ],
           ),
-        ),
+          const SizedBox(height: 10),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: LinearProgressIndicator(
+              value: progress,
+              minHeight: 8,
+              backgroundColor: const Color(0xFFECEFE9),
+              valueColor: const AlwaysStoppedAnimation<Color>(teal),
+            ),
+          ),
+        ],
       ),
     );
   }
 }
 
-class SmallCategoryCard extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String image;
-  final Color color;
-  final VoidCallback onTap;
-
-  const SmallCategoryCard({
-    super.key,
-    required this.title,
-    required this.subtitle,
-    required this.image,
-    required this.color,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: color,
-      borderRadius: BorderRadius.circular(20),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            SizedBox(
-              height: 105,
-              width: double.infinity,
-              child: Image.asset(
-                image,
-                fit: BoxFit.cover,
-                errorBuilder: (_, error, stack) => const Icon(
-                  Icons.palette_rounded,
-                  size: 40,
-                  color: green,
-                ),
-              ),
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(11, 10, 8, 12),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: heading(15),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    maxLines: 2,
-                    style: body(size: 10, color: Colors.black54),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-// ------------------------------------------------------------
-// RECENT ACTIVITIES
-// ------------------------------------------------------------
-
-class RecentActivities extends StatelessWidget {
-  final List<QueryDocumentSnapshot<Map<String, dynamic>>> activities;
-  final bool loading;
-
-  const RecentActivities({
-    super.key,
-    required this.activities,
-    required this.loading,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    if (loading && activities.isEmpty) {
-      return const Center(
-        child: CircularProgressIndicator(color: teal),
-      );
-    }
-
-    if (activities.isEmpty) {
-      return Container(
-        padding: const EdgeInsets.all(20),
-        decoration: BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.circular(19),
-        ),
-        child: Row(
-          children: [
-            const Icon(
-              Icons.auto_stories_rounded,
-              size: 35,
-              color: teal,
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Your library is waiting', style: heading(16)),
-                  Text(
-                    'Add your first activity to see it here.',
-                    style: body(size: 11, color: Colors.black54),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-
-    final recent = activities.take(3).toList();
-
-    return Column(
-      children: recent.map((doc) {
-        final data = doc.data();
-        final title = data['title']?.toString() ?? 'Untitled activity';
-        final category = data['category']?.toString() ?? 'Activity';
-        final isPublished = data['isPublished'] == true;
-
-        return Container(
-          margin: const EdgeInsets.only(bottom: 9),
-          padding: const EdgeInsets.all(13),
-          decoration: BoxDecoration(
-            color: Colors.white,
-            borderRadius: BorderRadius.circular(17),
-          ),
-          child: Row(
-            children: [
-              Container(
-                height: 42,
-                width: 42,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE7EFE8),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.auto_stories_rounded,
-                  color: teal,
-                ),
-              ),
-              const SizedBox(width: 11),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      title,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: body(size: 13, weight: FontWeight.w900),
-                    ),
-                    Text(
-                      category,
-                      style: body(size: 10, color: Colors.black54),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 9,
-                  vertical: 5,
-                ),
-                decoration: BoxDecoration(
-                  color: isPublished
-                      ? const Color(0xFFE4EFE5)
-                      : const Color(0xFFF7EBCF),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  isPublished ? 'Published' : 'Draft',
-                  style: body(
-                    size: 9,
-                    color: isPublished ? teal : const Color(0xFF9A762A),
-                    weight: FontWeight.w900,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        );
-      }).toList(),
-    );
-  }
-}
-
-// ------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // USERS PAGE
-// ------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
 class AdminUsersPage extends StatefulWidget {
   const AdminUsersPage({super.key});
@@ -942,7 +880,9 @@ class AdminUsersPage extends StatefulWidget {
 
 class _AdminUsersPageState extends State<AdminUsersPage> {
   final TextEditingController searchController = TextEditingController();
-  String query = '';
+
+  String searchQuery = '';
+  String selectedRole = 'All';
 
   @override
   void dispose() {
@@ -953,186 +893,309 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 25),
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 30),
       children: [
         Text('Your community', style: heading(27)),
         const SizedBox(height: 5),
         Text(
-          'View the people who make WonderSpace special.',
+          'Manage and view everyone in WonderSpace.',
           style: body(size: 12, color: Colors.black54),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 20),
+
         TextField(
           controller: searchController,
           onChanged: (value) {
-            setState(() => query = value.trim().toLowerCase());
+            setState(() {
+              searchQuery = value.trim().toLowerCase();
+            });
           },
           decoration: InputDecoration(
             hintText: 'Search by name or email',
             hintStyle: body(color: Colors.black38),
-            prefixIcon: const Icon(Icons.search_rounded, color: teal),
+            prefixIcon: const Icon(
+              Icons.search_rounded,
+              color: teal,
+            ),
             filled: true,
             fillColor: Colors.white,
+            contentPadding: const EdgeInsets.symmetric(
+              vertical: 15,
+              horizontal: 15,
+            ),
             border: OutlineInputBorder(
               borderRadius: BorderRadius.circular(16),
               borderSide: BorderSide.none,
             ),
           ),
         ),
-        const SizedBox(height: 17),
+
+        const SizedBox(height: 15),
+
+        Wrap(
+          spacing: 8,
+          runSpacing: 8,
+          children: ['All', 'parent', 'educator', 'admin'].map((role) {
+            final selected = selectedRole == role;
+
+            return ChoiceChip(
+              label: Text(
+                role == 'All' ? 'All users' : _capitalise(role),
+              ),
+              selected: selected,
+              selectedColor: const Color(0xFFE2EEEA),
+              labelStyle: body(
+                size: 11,
+                color: selected ? teal : green,
+                weight: FontWeight.w800,
+              ),
+              onSelected: (_) {
+                setState(() {
+                  selectedRole = role;
+                });
+              },
+            );
+          }).toList(),
+        ),
+
+        const SizedBox(height: 20),
+
         StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
-          stream: FirebaseFirestore.instance.collection('users').snapshots(),
+          stream: FirebaseFirestore.instance
+              .collection('users')
+              .snapshots(),
           builder: (context, snapshot) {
             if (snapshot.hasError) {
-              return const DataNotice(
-                message:
-                'Unable to load users. Check your Firestore permissions.',
+              return DataNotice(
+                title: 'Unable to load users',
+                message: snapshot.error.toString(),
               );
             }
 
-            if (!snapshot.hasData) {
-              return const Center(
-                child: Padding(
-                  padding: EdgeInsets.all(30),
-                  child: CircularProgressIndicator(color: teal),
-                ),
-              );
+            if (snapshot.connectionState == ConnectionState.waiting &&
+                !snapshot.hasData) {
+              return const LoadingView();
             }
 
-            final users = snapshot.data!.docs.where((doc) {
+            final allUsers = snapshot.data?.docs ?? [];
+
+            final parents = allUsers
+                .where((u) => u.data()['role'] == 'parent')
+                .length;
+
+            final educators = allUsers
+                .where((u) => u.data()['role'] == 'educator')
+                .length;
+
+            final admins = allUsers
+                .where((u) => u.data()['role'] == 'admin')
+                .length;
+
+            final filteredUsers = allUsers.where((doc) {
               final data = doc.data();
-              final name =
-              (data['fullName'] ?? '').toString().toLowerCase();
-              final email =
-              (data['email'] ?? '').toString().toLowerCase();
 
-              return name.contains(query) || email.contains(query);
+              final name = (data['fullName'] ??
+                  data['name'] ??
+                  data['displayName'] ??
+                  '')
+                  .toString()
+                  .toLowerCase();
+
+              final email = (data['email'] ?? '')
+                  .toString()
+                  .toLowerCase();
+
+              final role = (data['role'] ?? 'unknown')
+                  .toString()
+                  .toLowerCase();
+
+              final matchesSearch = name.contains(searchQuery) ||
+                  email.contains(searchQuery);
+
+              final matchesRole = selectedRole == 'All' ||
+                  role == selectedRole;
+
+              return matchesSearch && matchesRole;
             }).toList();
 
-            if (users.isEmpty) {
-              return Container(
-                padding: const EdgeInsets.all(25),
-                decoration: BoxDecoration(
-                  color: Colors.white,
-                  borderRadius: BorderRadius.circular(18),
-                ),
-                child: Column(
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                GridView.count(
+                  crossAxisCount: 2,
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  crossAxisSpacing: 10,
+                  mainAxisSpacing: 10,
+                  childAspectRatio: 1.65,
                   children: [
-                    const Icon(
-                      Icons.person_search_rounded,
-                      size: 42,
-                      color: teal,
+                    MetricCard(
+                      title: 'Total users',
+                      value: '${allUsers.length}',
+                      icon: Icons.people_alt_rounded,
+                      color: const Color(0xFFE2EEEA),
+                      accent: teal,
                     ),
-                    const SizedBox(height: 9),
-                    Text('No users found', style: heading(18)),
+                    MetricCard(
+                      title: 'Parents',
+                      value: '$parents',
+                      icon: Icons.family_restroom_rounded,
+                      color: const Color(0xFFF7EBCF),
+                      accent: mustard,
+                    ),
+                    MetricCard(
+                      title: 'Educators',
+                      value: '$educators',
+                      icon: Icons.school_rounded,
+                      color: const Color(0xFFF2E2D9),
+                      accent: terracotta,
+                    ),
+                    MetricCard(
+                      title: 'Admins',
+                      value: '$admins',
+                      icon: Icons.admin_panel_settings_rounded,
+                      color: const Color(0xFFE8EBDD),
+                      accent: sage,
+                    ),
+                  ],
+                ),
+
+                const SizedBox(height: 25),
+
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Text('Registered users', style: heading(20)),
                     Text(
-                      'Try another name or email address.',
+                      '${filteredUsers.length} found',
                       style: body(size: 11, color: Colors.black54),
                     ),
                   ],
                 ),
-              );
-            }
 
-            return Column(
-              children: users.map((doc) {
-                final data = doc.data();
-                final name =
-                data['fullName']?.toString().trim().isNotEmpty == true
-                    ? data['fullName'].toString()
-                    : 'Unnamed user';
-                final email = data['email']?.toString() ?? '';
-                final role = data['role']?.toString() ?? 'unknown';
-                final active = data['isActive'] == true;
-                final image = data['profileImage'];
+                const SizedBox(height: 12),
 
-                return Container(
-                  margin: const EdgeInsets.only(bottom: 10),
-                  padding: const EdgeInsets.all(13),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(18),
-                  ),
-                  child: Row(
-                    children: [
-                      CircleAvatar(
-                        radius: 23,
-                        backgroundColor: const Color(0xFFE4EDE2),
-                        backgroundImage: image is String && image.isNotEmpty
-                            ? NetworkImage(image)
-                            : null,
-                        child: image is String && image.isNotEmpty
-                            ? null
-                            : const Icon(
-                          Icons.person_rounded,
-                          color: teal,
-                        ),
+                if (filteredUsers.isEmpty)
+                  const EmptyView(
+                    title: 'No users found',
+                    message: 'Try changing your search or role filter.',
+                  )
+                else
+                  ...filteredUsers.map((doc) {
+                    final data = doc.data();
+
+                    final name = (data['fullName'] ??
+                        data['name'] ??
+                        data['displayName'] ??
+                        'Unnamed user')
+                        .toString();
+
+                    final email =
+                    (data['email'] ?? 'No email available').toString();
+
+                    final role =
+                    (data['role'] ?? 'unknown').toString();
+
+                    final active = data['isActive'] == true;
+
+                    final image = data['profileImage'];
+
+                    return UserCard(
+                      name: name,
+                      email: email,
+                      role: role,
+                      active: active,
+                      image: image is String ? image : null,
+                      onTap: () => _showUserDetails(
+                        context,
+                        name,
+                        email,
+                        role,
+                        active,
+                        doc.id,
                       ),
-                      const SizedBox(width: 11),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(
-                              name,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: body(size: 13, weight: FontWeight.w900),
-                            ),
-                            Text(
-                              email,
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                              style: body(size: 10, color: Colors.black54),
-                            ),
-                            const SizedBox(height: 4),
-                            Text(
-                              role.toUpperCase(),
-                              style: body(
-                                size: 9,
-                                color: teal,
-                                weight: FontWeight.w900,
-                              ).copyWith(letterSpacing: 0.8),
-                            ),
-                          ],
-                        ),
-                      ),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 8,
-                          vertical: 5,
-                        ),
-                        decoration: BoxDecoration(
-                          color: active
-                              ? const Color(0xFFE4EFE5)
-                              : const Color(0xFFF5E2DC),
-                          borderRadius: BorderRadius.circular(20),
-                        ),
-                        child: Text(
-                          active ? 'Active' : 'Inactive',
-                          style: body(
-                            size: 9,
-                            color: active ? teal : terracotta,
-                            weight: FontWeight.w900,
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                );
-              }).toList(),
+                    );
+                  }),
+              ],
             );
           },
         ),
       ],
     );
   }
+
+  void _showUserDetails(
+      BuildContext context,
+      String name,
+      String email,
+      String role,
+      bool active,
+      String uid,
+      ) {
+    showModalBottomSheet(
+      context: context,
+      backgroundColor: cream,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(
+          top: Radius.circular(25),
+        ),
+      ),
+      builder: (_) => Padding(
+        padding: const EdgeInsets.all(24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text('User details', style: heading(23)),
+            const SizedBox(height: 20),
+            _InfoTile(
+              title: 'Name',
+              value: name,
+              subtitle: 'Registered account name',
+              icon: Icons.person_rounded,
+              color: teal,
+            ),
+            const SizedBox(height: 10),
+            _InfoTile(
+              title: 'Email',
+              value: email,
+              subtitle: 'Account email address',
+              icon: Icons.email_rounded,
+              color: mustard,
+            ),
+            const SizedBox(height: 10),
+            _InfoTile(
+              title: 'Role',
+              value: _capitalise(role),
+              subtitle: 'Assigned account role',
+              icon: Icons.badge_rounded,
+              color: terracotta,
+            ),
+            const SizedBox(height: 10),
+            _InfoTile(
+              title: 'Account status',
+              value: active ? 'Active' : 'Inactive',
+              subtitle: 'Based on the isActive field',
+              icon: Icons.verified_user_rounded,
+              color: sage,
+            ),
+            const SizedBox(height: 10),
+            Text(
+              'User ID: $uid',
+              style: body(size: 10, color: Colors.black54),
+            ),
+            const SizedBox(height: 15),
+          ],
+        ),
+      ),
+    );
+  }
 }
 
-// ------------------------------------------------------------
-// ACTIVITIES TAB
-// ------------------------------------------------------------
-
+// -----------------------------------------------------------------------------
+// ACTIVITIES PAGE
+// -----------------------------------------------------------------------------
 
 class AdminActivitiesPage extends StatelessWidget {
   const AdminActivitiesPage({super.key});
@@ -1140,17 +1203,66 @@ class AdminActivitiesPage extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 16, 20, 25),
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 30),
       children: [
         Text('Activity library', style: heading(27)),
         const SizedBox(height: 5),
         Text(
-          'Manage the stories, games and creative activities.',
+          'Manage stories, games and creative activities.',
           style: body(size: 12, color: Colors.black54),
         ),
+        const SizedBox(height: 20),
+
+        StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+          stream: FirebaseFirestore.instance
+              .collection('activities')
+              .snapshots(),
+          builder: (context, snapshot) {
+            if (snapshot.hasError) {
+              return DataNotice(
+                title: 'Unable to load activities',
+                message: snapshot.error.toString(),
+              );
+            }
+
+            if (!snapshot.hasData) {
+              return const LoadingView();
+            }
+
+            final activities = snapshot.data!.docs;
+
+            final active = activities
+                .where((a) => a.data()['isActive'] == true)
+                .length;
+
+            return Row(
+              children: [
+                Expanded(
+                  child: MetricCard(
+                    title: 'Total activities',
+                    value: '${activities.length}',
+                    icon: Icons.auto_stories_rounded,
+                    color: const Color(0xFFE2EEEA),
+                    accent: teal,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: MetricCard(
+                    title: 'Active',
+                    value: '$active',
+                    icon: Icons.check_circle_rounded,
+                    color: const Color(0xFFE8EBDD),
+                    accent: sage,
+                  ),
+                ),
+              ],
+            );
+          },
+        ),
+
         const SizedBox(height: 22),
 
-        // Main content management card
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -1176,7 +1288,7 @@ class AdminActivitiesPage extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () => openContent(context),
+                  onPressed: () => _openLibrary(context),
                   icon: const Icon(Icons.edit_rounded),
                   label: const Text('Open content management'),
                   style: ElevatedButton.styleFrom(
@@ -1193,40 +1305,47 @@ class AdminActivitiesPage extends StatelessWidget {
           ),
         ),
 
-        const SizedBox(height: 24),
-        Text('Your categories', style: heading(20)),
-        const SizedBox(height: 12),
+        const SizedBox(height: 25),
+
+        const SectionHeading(
+          title: 'Your categories',
+          subtitle: 'Explore your activity collections',
+        ),
+
+        const SizedBox(height: 14),
 
         ActivityCategoryCard(
           title: 'Story World',
           subtitle: 'Stories and imagination',
-          image: 'assets/activity_cards/story-world.webp',
+          emoji: '📚',
           color: const Color(0xFFF1E3D9),
-          onTap: () => openContent(context),
+          onTap: () => _openLibrary(context),
         ),
+
         const SizedBox(height: 12),
 
         SmallCategoryCard(
           title: 'Creative Corner',
           subtitle: 'Arts, crafts and creativity',
-          image: 'assets/activity_cards/creative-corner.webp',
+          emoji: '🎨',
           color: const Color(0xFFE6EBDD),
-          onTap: () => openContent(context),
+          onTap: () => _openLibrary(context),
         ),
+
         const SizedBox(height: 12),
 
         SmallCategoryCard(
           title: 'Play Zone',
           subtitle: 'Games and movement',
-          image: 'assets/activity_cards/play-zone.webp',
+          emoji: '🎲',
           color: const Color(0xFFF6EACD),
-          onTap: () => openContent(context),
+          onTap: () => _openLibrary(context),
         ),
       ],
     );
   }
 
-  void openContent(BuildContext context) {
+  void _openLibrary(BuildContext context) {
     Navigator.push(
       context,
       MaterialPageRoute(
@@ -1239,10 +1358,9 @@ class AdminActivitiesPage extends StatelessWidget {
   }
 }
 
-
-// ------------------------------------------------------------
+// -----------------------------------------------------------------------------
 // SETTINGS
-// ------------------------------------------------------------
+// -----------------------------------------------------------------------------
 
 class AdminSettingsPage extends StatelessWidget {
   final VoidCallback onLogout;
@@ -1257,15 +1375,16 @@ class AdminSettingsPage extends StatelessWidget {
     final user = FirebaseAuth.instance.currentUser;
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 14, 20, 25),
+      padding: const EdgeInsets.fromLTRB(20, 15, 20, 30),
       children: [
-        Text('Settings', style: heading(28)),
+        Text('Settings', style: heading(27)),
         const SizedBox(height: 5),
         Text(
           'Your administrator account and app options.',
           style: body(size: 12, color: Colors.black54),
         ),
         const SizedBox(height: 22),
+
         Container(
           padding: const EdgeInsets.all(18),
           decoration: BoxDecoration(
@@ -1299,7 +1418,9 @@ class AdminSettingsPage extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 22),
+
         SettingsTile(
           icon: Icons.info_outline_rounded,
           title: 'About WonderSpace',
@@ -1314,6 +1435,7 @@ class AdminSettingsPage extends StatelessWidget {
             );
           },
         ),
+
         SettingsTile(
           icon: Icons.logout_rounded,
           title: 'Log out',
@@ -1330,11 +1452,13 @@ class AdminSettingsPage extends StatelessWidget {
                 ),
                 actions: [
                   TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, false),
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, false),
                     child: const Text('Cancel'),
                   ),
                   TextButton(
-                    onPressed: () => Navigator.pop(dialogContext, true),
+                    onPressed: () =>
+                        Navigator.pop(dialogContext, true),
                     child: const Text('Log out'),
                   ),
                 ],
@@ -1347,6 +1471,658 @@ class AdminSettingsPage extends StatelessWidget {
           },
         ),
       ],
+    );
+  }
+}
+
+// -----------------------------------------------------------------------------
+// REUSABLE UI COMPONENTS
+// -----------------------------------------------------------------------------
+
+class WelcomeBanner extends StatelessWidget {
+  const WelcomeBanner({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
+      decoration: BoxDecoration(
+        color: green,
+        borderRadius: BorderRadius.circular(24),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'HELLO, ADMIN!',
+                  style: body(
+                    size: 11,
+                    color: mustard,
+                    weight: FontWeight.w900,
+                  ).copyWith(letterSpacing: 1.5),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Welcome Back!',
+                  style: GoogleFonts.fredoka(
+                    fontSize: 29,
+                    fontWeight: FontWeight.w600,
+                    color: Colors.white,
+                  ),
+                ),
+                const SizedBox(height: 9),
+                Text(
+                  'Manage your WonderSpace community and learning activities.',
+                  style: body(
+                    size: 12,
+                    color: Colors.white70,
+                    weight: FontWeight.w500,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          const Icon(
+            Icons.auto_awesome_rounded,
+            color: mustard,
+            size: 55,
+          ),
+        ],
+      ),
+    );
+  }
+}
+class SectionHeading extends StatelessWidget {
+  final String title;
+  final String subtitle;
+
+  const SectionHeading({
+    super.key,
+    required this.title,
+    required this.subtitle,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(title, style: heading(20)),
+        const SizedBox(height: 4),
+        Text(
+          subtitle,
+          style: body(size: 11, color: Colors.black54),
+        ),
+      ],
+    );
+  }
+}
+
+class MetricCard extends StatelessWidget {
+  final String title;
+  final String value;
+  final IconData icon;
+  final Color color;
+  final Color accent;
+
+  const MetricCard({
+    super.key,
+    required this.title,
+    required this.value,
+    required this.icon,
+    required this.color,
+    required this.accent,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: color,
+        borderRadius: BorderRadius.circular(21),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Icon(icon, color: accent, size: 24),
+          Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                value,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: heading(25),
+              ),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: body(size: 10, weight: FontWeight.w900),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class RoleSummary extends StatelessWidget {
+  final int parents;
+  final int educators;
+  final int admins;
+  final int total;
+
+  const RoleSummary({
+    super.key,
+    required this.parents,
+    required this.educators,
+    required this.admins,
+    required this.total,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final other = (total - parents - educators - admins).clamp(0, total);
+
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text('Community breakdown', style: heading(17)),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(20),
+            child: SizedBox(
+              height: 10,
+              child: total == 0
+                  ? Container(color: Colors.black12)
+                  : Row(
+                children: [
+                  Expanded(
+                    flex: parents,
+                    child: Container(color: teal),
+                  ),
+                  Expanded(
+                    flex: educators,
+                    child: Container(color: mustard),
+                  ),
+                  Expanded(
+                    flex: admins,
+                    child: Container(color: terracotta),
+                  ),
+                  if (other > 0)
+                    Expanded(
+                      flex: other,
+                      child: Container(color: Colors.black12),
+                    ),
+                ],
+              ),
+            ),
+          ),
+          const SizedBox(height: 14),
+          Wrap(
+            spacing: 14,
+            runSpacing: 8,
+            children: [
+              LegendDot(label: 'Parents ($parents)', color: teal),
+              LegendDot(label: 'Educators ($educators)', color: mustard),
+              LegendDot(label: 'Admins ($admins)', color: terracotta),
+            ],
+          ),
+          if (total == 0)
+            Padding(
+              padding: const EdgeInsets.only(top: 10),
+              child: Text(
+                'No user accounts found.',
+                style: body(size: 11, color: Colors.black54),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class LegendDot extends StatelessWidget {
+  final String label;
+  final Color color;
+
+  const LegendDot({
+    super.key,
+    required this.label,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          height: 8,
+          width: 8,
+          decoration: BoxDecoration(
+            color: color,
+            shape: BoxShape.circle,
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: body(size: 10, color: Colors.black54),
+        ),
+      ],
+    );
+  }
+}
+
+class ActivityCategoryCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String emoji;
+  final Color color;
+  final VoidCallback onTap;
+
+  const ActivityCategoryCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.emoji,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(21),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: SizedBox(
+          height: 135,
+          child: Row(
+            children: [
+              Expanded(
+                child: Padding(
+                  padding: const EdgeInsets.all(17),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Text(title, style: heading(21)),
+                      const SizedBox(height: 5),
+                      Text(subtitle, style: body(size: 11)),
+                      const SizedBox(height: 12),
+                      Text(
+                        'EXPLORE  →',
+                        style: body(
+                          size: 9,
+                          color: teal,
+                          weight: FontWeight.w900,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              SizedBox(
+                width: 125,
+                child: Center(
+                  child: Text(
+                    emoji,
+                    style: const TextStyle(fontSize: 65),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class SmallCategoryCard extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final String emoji;
+  final Color color;
+  final VoidCallback onTap;
+
+  const SmallCategoryCard({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.emoji,
+    required this.color,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: color,
+      borderRadius: BorderRadius.circular(20),
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Center(
+                child: Text(
+                  emoji,
+                  style: const TextStyle(fontSize: 48),
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                title,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: heading(15),
+              ),
+              const SizedBox(height: 3),
+              Text(
+                subtitle,
+                maxLines: 2,
+                style: body(size: 10, color: Colors.black54),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class RecentActivities extends StatelessWidget {
+  const RecentActivities({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+      stream: FirebaseFirestore.instance
+          .collection('activities')
+          .snapshots(),
+      builder: (context, snapshot) {
+        if (snapshot.hasError) {
+          return DataNotice(message: snapshot.error.toString());
+        }
+
+        if (!snapshot.hasData) {
+          return const LoadingView();
+        }
+
+        final activities = snapshot.data!.docs;
+
+        if (activities.isEmpty) {
+          return const EmptyView(
+            title: 'Your library is waiting',
+            message: 'Add your first activity to see it here.',
+          );
+        }
+
+        return Column(
+          children: activities.take(4).map((doc) {
+            final data = doc.data();
+
+            final title =
+            (data['title'] ?? 'Untitled activity').toString();
+
+            final category =
+            (data['category'] ?? 'Activity').toString();
+
+            final active = data['isActive'] == true;
+
+            return Container(
+              margin: const EdgeInsets.only(bottom: 9),
+              padding: const EdgeInsets.all(13),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(17),
+              ),
+              child: Row(
+                children: [
+                  Container(
+                    height: 42,
+                    width: 42,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFE7EFE8),
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.auto_stories_rounded,
+                      color: teal,
+                    ),
+                  ),
+                  const SizedBox(width: 11),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          title,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: body(weight: FontWeight.w900),
+                        ),
+                        Text(
+                          category,
+                          style: body(
+                            size: 10,
+                            color: Colors.black54,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 9,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: active
+                          ? const Color(0xFFE4EFE5)
+                          : const Color(0xFFF7EBCF),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Text(
+                      active ? 'Active' : 'Inactive',
+                      style: body(
+                        size: 9,
+                        color: active ? teal : mustard,
+                        weight: FontWeight.w900,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            );
+          }).toList(),
+        );
+      },
+    );
+  }
+}
+
+class UserCard extends StatelessWidget {
+  final String name;
+  final String email;
+  final String role;
+  final bool active;
+  final String? image;
+  final VoidCallback onTap;
+
+  const UserCard({
+    super.key,
+    required this.name,
+    required this.email,
+    required this.role,
+    required this.active,
+    required this.image,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 10),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(18),
+        child: Padding(
+          padding: const EdgeInsets.all(13),
+          child: Row(
+            children: [
+              CircleAvatar(
+                radius: 24,
+                backgroundColor: const Color(0xFFE4EDE2),
+                backgroundImage:
+                image != null && image!.isNotEmpty
+                    ? NetworkImage(image!)
+                    : null,
+                child: image == null || image!.isEmpty
+                    ? const Icon(Icons.person_rounded, color: teal)
+                    : null,
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(weight: FontWeight.w900),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      email,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: body(size: 10, color: Colors.black54),
+                    ),
+                    const SizedBox(height: 5),
+                    Text(
+                      _capitalise(role),
+                      style: body(
+                        size: 9,
+                        color: teal,
+                        weight: FontWeight.w900,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 7),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 8,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: active
+                      ? const Color(0xFFE4EFE5)
+                      : const Color(0xFFF5E2DC),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  active ? 'Active' : 'Inactive',
+                  style: body(
+                    size: 9,
+                    color: active ? teal : terracotta,
+                    weight: FontWeight.w900,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 3),
+              const Icon(
+                Icons.chevron_right_rounded,
+                color: Colors.black38,
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _InfoTile extends StatelessWidget {
+  final String title;
+  final String value;
+  final String subtitle;
+  final IconData icon;
+  final Color color;
+
+  const _InfoTile({
+    required this.title,
+    required this.value,
+    required this.subtitle,
+    required this.icon,
+    required this.color,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(17),
+      ),
+      child: Row(
+        children: [
+          Container(
+            height: 42,
+            width: 42,
+            decoration: BoxDecoration(
+              color: color.withValues(alpha: 0.15),
+              borderRadius: BorderRadius.circular(13),
+            ),
+            child: Icon(icon, color: color),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(title, style: body(weight: FontWeight.w900)),
+                Text(
+                  subtitle,
+                  style: body(size: 10, color: Colors.black54),
+                ),
+              ],
+            ),
+          ),
+          Text(value, style: heading(21)),
+        ],
+      ),
     );
   }
 }
@@ -1370,25 +2146,21 @@ class SettingsTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      margin: const EdgeInsets.only(bottom: 11),
+      margin: const EdgeInsets.only(bottom: 10),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(17),
       ),
       child: ListTile(
         onTap: onTap,
-        leading: Container(
-          height: 42,
-          width: 42,
-          decoration: BoxDecoration(
-            color: color.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(13),
-          ),
-          child: Icon(icon, color: color),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 15,
+          vertical: 5,
         ),
+        leading: Icon(icon, color: color),
         title: Text(
           title,
-          style: body(size: 13, weight: FontWeight.w900),
+          style: body(weight: FontWeight.w900),
         ),
         subtitle: Text(
           subtitle,
@@ -1403,54 +2175,107 @@ class SettingsTile extends StatelessWidget {
   }
 }
 
-// ------------------------------------------------------------
-// SHARED WIDGETS
-// ------------------------------------------------------------
-
-class SectionHeading extends StatelessWidget {
+class DataNotice extends StatelessWidget {
+  final String message;
   final String title;
-  final String subtitle;
 
-  const SectionHeading({
+  const DataNotice({
     super.key,
-    required this.title,
-    required this.subtitle,
+    required this.message,
+    this.title = 'Something went wrong',
   });
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(title, style: heading(21)),
-        const SizedBox(height: 3),
-        Text(
-          subtitle,
-          style: body(size: 11, color: Colors.black54),
+    return Container(
+      padding: const EdgeInsets.all(17),
+      decoration: BoxDecoration(
+        color: const Color(0xFFFFF0E9),
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(
+          color: terracotta.withValues(alpha: 0.25),
         ),
-      ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.warning_amber_rounded,
+                color: terracotta,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  title,
+                  style: body(
+                    color: terracotta,
+                    weight: FontWeight.w900,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            style: body(size: 10, color: green),
+          ),
+        ],
+      ),
     );
   }
 }
 
-class DataNotice extends StatelessWidget {
+class LoadingView extends StatelessWidget {
+  const LoadingView({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return const Padding(
+      padding: EdgeInsets.all(25),
+      child: Center(
+        child: CircularProgressIndicator(color: teal),
+      ),
+    );
+  }
+}
+
+class EmptyView extends StatelessWidget {
+  final String title;
   final String message;
 
-  const DataNotice({super.key, required this.message});
+  const EmptyView({
+    super.key,
+    required this.title,
+    required this.message,
+  });
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(15),
+      width: double.infinity,
+      padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: const Color(0xFFF7EBCF),
-        borderRadius: BorderRadius.circular(16),
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
       ),
-      child: Row(
+      child: Column(
         children: [
-          const Icon(Icons.info_outline_rounded, color: green),
-          const SizedBox(width: 10),
-          Expanded(child: Text(message, style: body(size: 11))),
+          const Icon(
+            Icons.inbox_rounded,
+            size: 40,
+            color: teal,
+          ),
+          const SizedBox(height: 10),
+          Text(title, style: heading(18)),
+          const SizedBox(height: 5),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: body(size: 11, color: Colors.black54),
+          ),
         ],
       ),
     );
@@ -1462,29 +2287,17 @@ class FooterNote extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      children: [
-        const Icon(
-          Icons.auto_awesome_rounded,
-          color: mustard,
-          size: 22,
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Made for little minds and big imaginations.',
-          textAlign: TextAlign.center,
-          style: body(size: 10, color: Colors.black54),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          'WONDERSPACE • ADMIN',
-          style: body(
-            size: 9,
-            color: Colors.black38,
-            weight: FontWeight.w900,
-          ).copyWith(letterSpacing: 1.5),
-        ),
-      ],
+    return Center(
+      child: Text(
+        'WonderSpace • Made for little minds and big imaginations ✨',
+        textAlign: TextAlign.center,
+        style: body(size: 10, color: Colors.black45),
+      ),
     );
   }
+}
+
+String _capitalise(String value) {
+  if (value.isEmpty) return value;
+  return value[0].toUpperCase() + value.substring(1);
 }
