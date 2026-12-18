@@ -1,10 +1,32 @@
-﻿# Android Studio settings
-.idea/
+﻿cat > .gitignore <<'EOF'
+# Flutter and Dart
+.dart_tool/
+.packages
+.pub/
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
 
-# Operating system files
+# Android
+.gradle/
+local.properties
+**/GeneratedPluginRegistrant.java
+
+# iOS
+Pods/
+.symlinks/
+ios/Flutter/.last_build_id
+
+# IDE
+.idea/
+.vscode/
+
+# Operating system
 .DS_Store
 Thumbs.db
 
-# Local backup files
+# Backup files
 *.backup
 *.bak
+EOF*.iml
+*.iml
