@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import '../login_screen.dart';
+import '../../features/activities/activity_library.dart';
 import 'content_management/admin_content_screen.dart';
 
 const Color cream = Color(0xFFFAF7F1);
@@ -1132,6 +1133,7 @@ class _AdminUsersPageState extends State<AdminUsersPage> {
 // ACTIVITIES TAB
 // ------------------------------------------------------------
 
+
 class AdminActivitiesPage extends StatelessWidget {
   const AdminActivitiesPage({super.key});
 
@@ -1147,6 +1149,8 @@ class AdminActivitiesPage extends StatelessWidget {
           style: body(size: 12, color: Colors.black54),
         ),
         const SizedBox(height: 22),
+
+        // Main content management card
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
@@ -1195,9 +1199,11 @@ class AdminActivitiesPage extends StatelessWidget {
             ],
           ),
         ),
+
         const SizedBox(height: 24),
         Text('Your categories', style: heading(20)),
         const SizedBox(height: 12),
+
         ActivityCategoryCard(
           title: 'Story World',
           subtitle: 'Stories and imagination',
@@ -1206,6 +1212,7 @@ class AdminActivitiesPage extends StatelessWidget {
           onTap: () => openContent(context),
         ),
         const SizedBox(height: 12),
+
         SmallCategoryCard(
           title: 'Creative Corner',
           subtitle: 'Arts, crafts and creativity',
@@ -1214,6 +1221,7 @@ class AdminActivitiesPage extends StatelessWidget {
           onTap: () => openContent(context),
         ),
         const SizedBox(height: 12),
+
         SmallCategoryCard(
           title: 'Play Zone',
           subtitle: 'Games and movement',
@@ -1229,11 +1237,15 @@ class AdminActivitiesPage extends StatelessWidget {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (_) => const AdminContentScreen(),
+        builder: (_) => ActivityLibraryScreen(
+          showManagement: true,
+          firestore: FirebaseFirestore.instance,
+        ),
       ),
     );
   }
 }
+
 
 // ------------------------------------------------------------
 // SETTINGS

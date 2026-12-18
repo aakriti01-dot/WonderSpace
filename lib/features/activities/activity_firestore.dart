@@ -1,3 +1,4 @@
+
 part of 'activity_library.dart';
 
 class _ActivityStore {
@@ -33,17 +34,49 @@ class _ActivityStore {
     });
   }
 
+  // Validate Firestore activity documents before decoding.
+  bool _hasActivityFields(Map<String, dynamic> data) {
+    final title = data['title'];
+    final instructions = data['instructions'];
+
+    return title is String &&
+        title.trim().isNotEmpty &&
+        instructions is String &&
+        instructions.trim().isNotEmpty &&
+        data['materials'] is String &&
+        data['minAge'] is int &&
+        data['maxAge'] is int &&
+        data['minutes'] is int &&
+        data['minPlayers'] is int &&
+        data['maxPlayers'] is int &&
+        data['revision'] is int &&
+        (data['story'] == null || data['story'] is String) &&
+        _Library.values.any((value) => value.name == data['library']) &&
+        _Setting.values.any((value) => value.name == data['setting']) &&
+        _Publication.values.any((value) => value.name == data['status']);
+  }
+
   Future<List<_ActivityEntry>> load({required bool manager}) async {
     final query = manager
         ? _documents
         : _documents.where('status', isEqualTo: _Publication.published.name);
-    final snapshot = await query.get(const GetOptions(source: Source.server));
+
+    final snapshot = await query.get(
+      const GetOptions(source: Source.server),
+    );
+
+    // Ignore incomplete or invalid documents.
+    final documents = snapshot.docs
+        .where((doc) => _hasActivityFields(doc.data()))
+        .toList();
+
     final titles = {
-      for (final doc in snapshot.docs) doc.id: doc.data()['title'] as String,
+      for (final doc in documents)
+        doc.id: doc.data()['title'] as String,
     };
 
     final entries = [
-      for (final doc in snapshot.docs)
+      for (final doc in documents)
         _ActivityEntry(
           _decode(doc.data(), titles),
           _Publication.values.byName(doc.data()['status'] as String),
@@ -51,20 +84,24 @@ class _ActivityStore {
           revision: doc.data()['revision'] as int,
         ),
     ];
+
     entries.sort(
-      (first, second) => first.activity.title.compareTo(second.activity.title),
+          (first, second) =>
+          first.activity.title.compareTo(second.activity.title),
     );
+
     return entries;
   }
 
   Future<void> save(
-    _ActivityEntry entry,
-    _Activity activity,
-    _Publication status,
-    List<_ActivityEntry> catalogue,
-  ) async {
+      _ActivityEntry entry,
+      _Activity activity,
+      _Publication status,
+      List<_ActivityEntry> catalogue,
+      ) async {
     final relatedTitle = activity.relatedTitle;
     String? relatedId;
+
     if (relatedTitle != null) {
       for (final candidate in catalogue) {
         if (candidate.activity.title == relatedTitle) {
@@ -72,6 +109,7 @@ class _ActivityStore {
           break;
         }
       }
+
       if (relatedId == null) {
         throw StateError(
           'The related game has changed. Open the editor again.',
@@ -80,6 +118,7 @@ class _ActivityStore {
     }
 
     final id = entry.id;
+
     if (id == null) {
       final reference = _documents.doc();
       await reference.set(_encode(activity, status, 1, relatedId));
@@ -91,24 +130,31 @@ class _ActivityStore {
     final reference = _documents.doc(id);
     final expected = entry.revision;
     final next = expected + 1;
+
     await firestore.runTransaction<void>((transaction) async {
       final saved = await transaction.get(reference);
+
       if (saved.data()?['revision'] != expected) {
         throw StateError(
           'This activity changed in another session. Reload and try again.',
         );
       }
-      transaction.set(reference, _encode(activity, status, next, relatedId));
+
+      transaction.set(
+        reference,
+        _encode(activity, status, next, relatedId),
+      );
     });
+
     entry.revision = next;
   }
 
   Map<String, Object?> _encode(
-    _Activity activity,
-    _Publication status,
-    int revision,
-    String? relatedId,
-  ) => {
+      _Activity activity,
+      _Publication status,
+      int revision,
+      String? relatedId,
+      ) => {
     'title': activity.title,
     'library': activity.library.name,
     'setting': activity.setting.name,
@@ -126,9 +172,13 @@ class _ActivityStore {
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
-  List<String> _lines(String text) => text.isEmpty ? [] : text.split('\n');
+  List<String> _lines(String text) =>
+      text.isEmpty ? [] : text.split('\n');
 
-  _Activity _decode(Map<String, dynamic> data, Map<String, String> titles) {
+  _Activity _decode(
+      Map<String, dynamic> data,
+      Map<String, String> titles,
+      ) {
     return _Activity(
       title: data['title'] as String,
       library: _Library.values.byName(data['library'] as String),
