@@ -1176,14 +1176,7 @@ class AdminActivitiesPage extends StatelessWidget {
               SizedBox(
                 width: double.infinity,
                 child: ElevatedButton.icon(
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const AdminContentScreen(),
-                      ),
-                    );
-                  },
+                  onPressed: () => openContent(context),
                   icon: const Icon(Icons.edit_rounded),
                   label: const Text('Open content management'),
                   style: ElevatedButton.styleFrom(
