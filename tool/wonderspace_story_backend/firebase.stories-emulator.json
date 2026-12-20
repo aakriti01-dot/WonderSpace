@@ -1,0 +1,8 @@
+{
+  "firestore": {"rules": "firestore.stories-emulator.rules"},
+  "emulators": {
+    "auth": {"host": "127.0.0.1", "port": 19102},
+    "firestore": {"host": "127.0.0.1", "port": 18102, "websocketPort": 9152},
+    "ui": {"enabled": false}
+  }
+}

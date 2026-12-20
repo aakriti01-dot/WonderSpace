@@ -61,6 +61,7 @@ flutter:
   uses-material-design: true
 
   assets:
+    - assets/activity_cards/
     - assets/wonderspace_signup_kids.png
     - assets/images/wonderspace_splash.png
     - assets/images/wonderspace_login.png

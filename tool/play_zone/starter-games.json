@@ -1,0 +1,113 @@
+[
+    {
+        "minPlayers":  2,
+        "id":  "s5-freeze-dance",
+        "maxAge":  10,
+        "setting":  "indoor",
+        "materials":  [
+                          "Music player"
+                      ],
+        "instructions":  [
+                             "Clear a space and choose someone to control the music.",
+                             "Dance while the music plays. Freeze when it stops.",
+                             "Choose a new leader and play another round."
+                         ],
+        "minutes":  10,
+        "maxPlayers":  10,
+        "title":  "Freeze Dance",
+        "minAge":  4
+    },
+    {
+        "minPlayers":  1,
+        "id":  "s5-sock-toss",
+        "maxAge":  12,
+        "setting":  "indoor",
+        "materials":  [
+                          "Rolled socks",
+                          "Laundry basket"
+                      ],
+        "instructions":  [
+                             "Set the basket on the floor and mark a throwing line.",
+                             "Take turns tossing three rolled socks into the basket.",
+                             "Try a closer or farther line and see which distance feels right."
+                         ],
+        "minutes":  10,
+        "maxPlayers":  6,
+        "title":  "Sock Toss",
+        "minAge":  4
+    },
+    {
+        "minPlayers":  2,
+        "id":  "s5-story-charades",
+        "maxAge":  12,
+        "setting":  "either",
+        "materials":  [
+                          "Paper",
+                          "Pencil"
+                      ],
+        "instructions":  [
+                             "Write familiar characters or actions on little slips.",
+                             "Pick a slip and act it out silently while others guess.",
+                             "Swap actors. Make up a new clue together at the end."
+                         ],
+        "minutes":  15,
+        "maxPlayers":  10,
+        "title":  "Story Charades",
+        "minAge":  6
+    },
+    {
+        "minPlayers":  1,
+        "id":  "s5-nature-colour-hunt",
+        "maxAge":  12,
+        "setting":  "outdoor",
+        "materials":  [
+
+                      ],
+        "instructions":  [
+                             "Choose a safe area and pick three colours to look for.",
+                             "Point to something for each colour without picking it up.",
+                             "Compare your finds and choose a colour for another round."
+                         ],
+        "minutes":  15,
+        "maxPlayers":  8,
+        "title":  "Nature Colour Hunt",
+        "minAge":  4
+    },
+    {
+        "minPlayers":  2,
+        "id":  "s5-shadow-tag",
+        "maxAge":  12,
+        "setting":  "outdoor",
+        "materials":  [
+
+                      ],
+        "instructions":  [
+                             "Agree on boundaries in a flat, sunny space away from traffic.",
+                             "Try to step on another player\u0027s shadow while leaving space between players.",
+                             "Switch who is tagging after each successful tag."
+                         ],
+        "minutes":  10,
+        "maxPlayers":  8,
+        "title":  "Shadow Tag",
+        "minAge":  6
+    },
+    {
+        "minPlayers":  1,
+        "id":  "s5-pattern-parade",
+        "maxAge":  12,
+        "setting":  "either",
+        "materials":  [
+                          "Paper",
+                          "Coloured pencils"
+                      ],
+        "instructions":  [
+                             "Draw a repeating pattern using three shapes or colours.",
+                             "Cover the end and invite someone to guess what comes next, or solve it yourself later.",
+                             "Invent a new pattern with a surprise rule and explain it."
+                         ],
+        "minutes":  15,
+        "maxPlayers":  8,
+        "title":  "Pattern Parade",
+        "minAge":  5
+    }
+]
