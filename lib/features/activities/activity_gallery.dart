@@ -123,17 +123,7 @@ class _ActivityCategoryCards extends StatelessWidget {
         shape: shape,
         clipBehavior: Clip.antiAlias,
         child: InkWell(
-          onTap: () {
-            if (library == _Library.story) {
-              Navigator.of(context).push<void>(
-                MaterialPageRoute<void>(
-                  builder: (_) => const FirestoreStoryLibraryScreen(),
-                ),
-              );
-              return;
-            }
-            onChanged(active ? null : library);
-          },
+          onTap: () => onChanged(active ? null : library),
           child: Padding(
             padding: const EdgeInsets.all(8),
             child: Column(

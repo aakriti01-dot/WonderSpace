@@ -1,10 +1,13 @@
-import 'onboarding_after_sign_in.dart';
-import 'signup_screen.dart';
-
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_fonts/google_fonts.dart';
+
+import 'signup_screen.dart';
+import '../services/user_service.dart';
+import 'dashboard_screen.dart';
+import 'admin/admin_dashboard_screen.dart';
+import 'access_denied_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,6 +19,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
+
+  final UserService _userService = UserService();
 
   bool _isPasswordVisible = false;
   bool _isLoading = false;
@@ -32,6 +37,49 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
+  // ROLE-BASED NAVIGATION AFTER LOGIN
+  Future<void> _navigateAfterLogin(User user) async {
+    try {
+      final access = await _userService.getUserAccess(user.uid);
+
+      if (!mounted) return;
+
+      Widget destination;
+
+      if (access == null || access['isActive'] != true) {
+        destination = const AccessDeniedScreen();
+      } else {
+        switch (access['role']) {
+          case 'parent':
+            destination = const DashboardScreen();
+            break;
+
+          case 'admin':
+            destination = const AdminDashboardScreen();
+            break;
+
+          case 'educator':
+          default:
+            destination = const AccessDeniedScreen();
+            break;
+        }
+      }
+
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => destination),
+        (route) => false,
+      );
+    } catch (e) {
+      debugPrint('Login navigation error: $e');
+
+      await FirebaseAuth.instance.signOut();
+
+      if (!mounted) return;
+
+      _showMessage('Unable to verify your account. Please try again.');
+    }
+  }
+
   // EMAIL AND PASSWORD LOGIN
   Future<void> _login() async {
     final email = _emailController.text.trim();
@@ -45,14 +93,16 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = true);
 
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      final credential = await FirebaseAuth.instance.signInWithEmailAndPassword(
         email: email,
         password: password,
       );
 
       if (!mounted) return;
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) openWonderSpaceAfterSignIn(context, user.uid);
+
+      if (credential.user != null) {
+        await _navigateAfterLogin(credential.user!);
+      }
     } on FirebaseAuthException catch (e) {
       String message;
 
@@ -82,6 +132,8 @@ class _LoginScreenState extends State<LoginScreen> {
       if (!mounted) return;
       _showMessage(message);
     } catch (e) {
+      debugPrint('Login error: $e');
+
       if (!mounted) return;
       _showMessage('Something went wrong. Please try again.');
     } finally {
@@ -107,11 +159,15 @@ class _LoginScreenState extends State<LoginScreen> {
         idToken: googleAuth.idToken,
       );
 
-      await FirebaseAuth.instance.signInWithCredential(credential);
+      final userCredential = await FirebaseAuth.instance.signInWithCredential(
+        credential,
+      );
 
       if (!mounted) return;
-      final user = FirebaseAuth.instance.currentUser;
-      if (user != null) openWonderSpaceAfterSignIn(context, user.uid);
+
+      if (userCredential.user != null) {
+        await _navigateAfterLogin(userCredential.user!);
+      }
     } on FirebaseAuthException catch (e) {
       if (!mounted) return;
       _showMessage(e.message ?? 'Google sign-in failed.');
@@ -124,6 +180,8 @@ class _LoginScreenState extends State<LoginScreen> {
         _showMessage('Google sign-in failed. Please try again.');
       }
     } catch (e) {
+      debugPrint('Google sign-in error: $e');
+
       if (!mounted) return;
       _showMessage('Something went wrong. Please try again.');
     } finally {
@@ -264,7 +322,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                         ),
                       ),
-
                       Positioned(
                         bottom: 0,
                         left: 10,
@@ -318,7 +375,6 @@ class _LoginScreenState extends State<LoginScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // EMAIL
                       _buildLabel('Email Address'),
 
                       TextField(
@@ -338,7 +394,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                       const SizedBox(height: 18),
 
-                      // PASSWORD
                       _buildLabel('Password'),
 
                       TextField(
