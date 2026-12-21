@@ -484,10 +484,9 @@ class _FavoritesScreenState extends State<FavoritesScreen> {
               child: SizedBox(
                 width: 112,
                 height: double.infinity,
-                child: favorite.imageUrl != null &&
-                    favorite.imageUrl!.isNotEmpty
+                child: favorite.imageUrl.isNotEmpty
                     ? Image.network(
-                  favorite.imageUrl!,
+                  favorite.imageUrl,
                   fit: BoxFit.cover,
                   errorBuilder: (_, _, _) => _imagePlaceholder(typeIcon),
                 )
