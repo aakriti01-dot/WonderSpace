@@ -4,7 +4,8 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 import 'signup_screen.dart';
-import '../services/user_service.dart';
+import '../viewmodels/user_view_model.dart';
+import '../models/user_role.dart';
 import 'dashboard_screen.dart';
 import 'admin/admin_dashboard_screen.dart';
 import 'access_denied_screen.dart';
@@ -20,7 +21,7 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  final UserService _userService = UserService();
+  final UserViewModel _userViewModel = UserViewModel();
 
   bool _isPasswordVisible = false;
   bool _isLoading = false;
@@ -34,32 +35,32 @@ class _LoginScreenState extends State<LoginScreen> {
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();
+    _userViewModel.dispose();
     super.dispose();
   }
 
   // ROLE-BASED NAVIGATION AFTER LOGIN
   Future<void> _navigateAfterLogin(User user) async {
     try {
-      final access = await _userService.getUserAccess(user.uid);
+      final access = await _userViewModel.loadUserAccess(user.uid);
 
       if (!mounted) return;
 
       Widget destination;
 
-      if (access == null || access['isActive'] != true) {
+      if (access == null || !access.isActive) {
         destination = const AccessDeniedScreen();
       } else {
-        switch (access['role']) {
-          case 'parent':
+        switch (access.role) {
+          case UserRole.parent:
             destination = const DashboardScreen();
             break;
 
-          case 'admin':
+          case UserRole.admin:
             destination = const AdminDashboardScreen();
             break;
 
-          case 'educator':
-          default:
+          case UserRole.educator:
             destination = const AccessDeniedScreen();
             break;
         }
