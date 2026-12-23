@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'child_profile_screen.dart';
 import '../services/child_service.dart';
+import '../viewmodels/user_view_model.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onActivityManagementTap;
@@ -30,6 +31,7 @@ class DashboardScreen extends StatefulWidget {
 
 class _DashboardScreenState extends State<DashboardScreen> {
   final ChildService _childService = ChildService();
+  final UserViewModel _userViewModel = UserViewModel();
   static const Color cream = Color(0xFFFAF7F1);
   static const Color teal = Color(0xFF5D8A85);
   static const Color mustard = Color(0xFFD9AE54);
@@ -257,22 +259,14 @@ class _DashboardScreenState extends State<DashboardScreen> {
     final user = FirebaseAuth.instance.currentUser;
     if (user == null) return null;
 
-    try {
-      final document = await FirebaseFirestore.instance
-          .collection('users')
-          .doc(user.uid)
-          .get();
+    final profile = await _userViewModel.loadUserProfile(user.uid);
+    final fullName = profile?.fullName.trim();
 
-      final fullName = document.data()?['fullName']?.toString().trim();
-
-      if (fullName != null && fullName.isNotEmpty) {
-        return fullName.split(' ').first;
-      }
-
-      return user.displayName?.split(' ').first ?? user.email?.split('@').first;
-    } catch (_) {
-      return user.displayName?.split(' ').first ?? user.email?.split('@').first;
+    if (fullName != null && fullName.isNotEmpty) {
+      return fullName.split(' ').first;
     }
+
+    return user.displayName?.split(' ').first ?? user.email?.split('@').first;
   }
 
   String get greeting {
@@ -295,6 +289,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _userViewModel.dispose();
     super.dispose();
   }
 
