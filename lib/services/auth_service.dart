@@ -1,12 +1,17 @@
-
 import 'package:flutter/foundation.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
 
-import 'user_service.dart';
+import '../models/user_model.dart';
+import '../models/user_role.dart';
+import '../repositories/user_repository.dart';
+import '../repositories/implementations/user_repository_impl.dart';
 
 class AuthService {
-  final UserService _userService = UserService();
+  final UserRepository _userRepository;
+
+  AuthService({UserRepository? userRepository})
+      : _userRepository = userRepository ?? UserRepositoryImpl();
 
   // REGISTER
   Future<String?> register({
@@ -37,8 +42,7 @@ class AuthService {
     late final UserCredential credential;
 
     try {
-      credential =
-      await FirebaseAuth.instance.createUserWithEmailAndPassword(
+      credential = await FirebaseAuth.instance.createUserWithEmailAndPassword(
         email: emailAddress,
         password: password,
       );
@@ -46,16 +50,14 @@ class AuthService {
       debugPrint('AUTH ERROR: ${error.code}');
 
       return switch (error.code) {
-        'email-already-in-use' =>
-        'An account already exists. Please log in.',
+        'email-already-in-use' => 'An account already exists. Please log in.',
         'invalid-email' => 'Enter a valid email address.',
         'weak-password' => 'Choose a stronger password.',
         'operation-not-allowed' =>
-        'Email registration is currently unavailable.',
-        'network-request-failed' =>
-        'Check your connection and try again.',
+          'Email registration is currently unavailable.',
+        'network-request-failed' => 'Check your connection and try again.',
         'too-many-requests' =>
-        'Too many attempts. Wait a moment and try again.',
+          'Too many attempts. Wait a moment and try again.',
         _ => 'Could not create your account. Please try again.',
       };
     }
@@ -80,9 +82,18 @@ class AuthService {
       debugPrint('FIRESTORE: Project: ${Firebase.app().options.projectId}');
       debugPrint('FIRESTORE: User UID: ${user.uid}');
 
-      await _userService.createUserProfile(
-        user: user,
-        fullName: fullName,
+      await _userRepository.createUserProfile(
+        UserModel(
+          uid: user.uid,
+          fullName: fullName,
+          email: user.email ?? '',
+          profileImage: user.photoURL,
+          provider: user.providerData.isNotEmpty
+              ? user.providerData.first.providerId
+              : 'unknown',
+          role: UserRole.parent,
+          isActive: true,
+        ),
       );
 
       debugPrint('FIRESTORE: Profile save completed successfully.');
@@ -103,9 +114,7 @@ class AuthService {
   // RESET PASSWORD
   Future<String?> resetPassword(String email) async {
     try {
-      await FirebaseAuth.instance.sendPasswordResetEmail(
-        email: email.trim(),
-      );
+      await FirebaseAuth.instance.sendPasswordResetEmail(email: email.trim());
 
       return null;
     } on FirebaseAuthException catch (error) {
@@ -113,10 +122,8 @@ class AuthService {
 
       return switch (error.code) {
         'invalid-email' => 'Please enter a valid email address.',
-        'too-many-requests' =>
-        'Too many requests. Please try again later.',
-        'network-request-failed' =>
-        'Please check your internet connection.',
+        'too-many-requests' => 'Too many requests. Please try again later.',
+        'network-request-failed' => 'Please check your internet connection.',
         _ => 'Unable to send reset email. Please try again.',
       };
     } catch (_) {
