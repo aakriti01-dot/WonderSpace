@@ -5,6 +5,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'child_profile_screen.dart';
 import '../services/child_service.dart';
+import '../features/activities/activity_library.dart';
 import '../viewmodels/user_view_model.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -325,9 +326,18 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
     if (widget.onExploreTap != null) {
       widget.onExploreTap!();
-    } else {
-      _showMessage('Selected $category');
+      return;
     }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => ActivityLibraryScreen(
+          showManagement: false,
+          firestore: FirebaseFirestore.instance,
+          initialCategory: category == 'All' ? null : category,
+        ),
+      ),
+    );
   }
 
   void _showMessage(String message) {

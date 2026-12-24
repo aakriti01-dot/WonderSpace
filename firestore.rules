@@ -53,7 +53,7 @@ service cloud.firestore {
 
     match /activities/{activityId} {
       allow read: if isAdmin()
-        || (isActiveUser() && resource.data.isPublished == true);
+        || (isActiveUser() && resource.data.status == 'published');
 
       allow create, update, delete: if isAdmin();
     }

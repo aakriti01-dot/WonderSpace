@@ -245,10 +245,12 @@ class ActivityLibraryScreen extends StatefulWidget {
     super.key,
     this.showManagement = false,
     this.firestore,
+    this.initialCategory,
   });
 
   final bool showManagement;
   final FirebaseFirestore? firestore;
+  final String? initialCategory;
 
   @override
   State<ActivityLibraryScreen> createState() => _ActivityLibraryScreenState();
@@ -263,6 +265,14 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
   @override
   void initState() {
     super.initState();
+
+    _library = switch (widget.initialCategory) {
+      'Story World' => _Library.story,
+      'Creative Corner' => _Library.creative,
+      'Play Zone' => _Library.play,
+      _ => null,
+    };
+
     final firestore = widget.firestore;
     _store = firestore == null ? null : _ActivityStore(firestore);
     if (_store == null) {
@@ -327,6 +337,8 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
   _PlayFormat? _format;
   int? _age;
   int? _maxMinutes;
+  int? _groupSize;
+  bool? _needsMaterials;
   String _query = '';
 
   @override
@@ -351,12 +363,16 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
       _format = null;
       _age = null;
       _maxMinutes = null;
+      _groupSize = null;
+      _needsMaterials = null;
     });
   }
 
   bool _matches(_Activity activity) {
     final age = _age;
     final minutes = _maxMinutes;
+    final groupSize = _groupSize;
+    final needsMaterials = _needsMaterials;
     final searchable = [
       activity.title,
       activity.library.label,
@@ -366,6 +382,11 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
     return (_library == null || activity.library == _library) &&
         (age == null || (age >= activity.minAge && age <= activity.maxAge)) &&
         (minutes == null || activity.minutes <= minutes) &&
+        (groupSize == null ||
+            (groupSize >= activity.minPlayers &&
+                groupSize <= activity.maxPlayers)) &&
+        (needsMaterials == null ||
+            activity.materials.isNotEmpty == needsMaterials) &&
         (_setting == null ||
             activity.setting == _Setting.either ||
             activity.setting == _setting) &&
@@ -401,6 +422,10 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
     final activities = published.where(_matches).toList();
     final text = Theme.of(context).textTheme;
 
+    if (_library != null) {
+      return _buildCategoryPage(context, activities, published, text);
+    }
+
     return Scaffold(
       backgroundColor: _cream,
       body: SafeArea(
@@ -412,8 +437,31 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                 padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
                 children: [
                   _smallActivityHeader(text),
-                  const SizedBox(height: 10),
-
+                  const SizedBox(height: 18),
+                  Text(
+                    'What would you like to explore?',
+                    style: text.headlineSmall?.copyWith(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 5),
+                  Text(
+                    'Discover stories, games and creative activities for little learners.',
+                    style: text.bodyMedium?.copyWith(
+                      color: _ink.withAlpha(185),
+                      height: 1.4,
+                    ),
+                  ),
+                  const SizedBox(height: 18),
+                  Text(
+                    'Quick ideas',
+                    style: text.titleMedium?.copyWith(
+                      color: _ink,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 9),
                   Row(
                     children: [
                       Expanded(
@@ -435,7 +483,7 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 16),
+                  const SizedBox(height: 20),
                   TextField(
                     controller: _search,
                     decoration: InputDecoration(
@@ -456,45 +504,99 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                     selected: _library,
                     onChanged: (library) => setState(() => _library = library),
                   ),
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 16,
-                    runSpacing: 4,
-                    crossAxisAlignment: WrapCrossAlignment.center,
-                    children: [
-                      _filter<int>(
-                        'Any age',
-                        _age,
-                        List.generate(10, (i) => i + 3),
-                        (age) => 'Age $age',
-                        (value) => setState(() => _age = value),
+                  const SizedBox(height: 18),
+                  Card(
+                    color: Colors.white,
+                    elevation: 0,
+                    margin: EdgeInsets.zero,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                      side: BorderSide(color: _ink.withAlpha(20)),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(14),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Row(
+                            children: [
+                              Icon(Icons.tune_rounded, color: _teal, size: 20),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  'Refine your search',
+                                  style: text.titleSmall?.copyWith(
+                                    color: _ink,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                              ),
+                              TextButton(
+                                onPressed: _clearFilters,
+                                child: const Text('Reset'),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 8),
+                          Wrap(
+                            spacing: 12,
+                            runSpacing: 8,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              _filter<int>(
+                                'Any age',
+                                _age,
+                                List.generate(10, (i) => i + 3),
+                                (age) => 'Age $age',
+                                (value) => setState(() => _age = value),
+                              ),
+                              _filter<_Setting>(
+                                'Any setting',
+                                _setting,
+                                [_Setting.indoor, _Setting.outdoor],
+                                (setting) => setting.label,
+                                (value) => setState(() => _setting = value),
+                              ),
+                              _filter<_PlayFormat>(
+                                'Individual or group',
+                                _format,
+                                _PlayFormat.values,
+                                (format) => format.label,
+                                (value) => setState(() => _format = value),
+                              ),
+                              _filter<int>(
+                                'Any time',
+                                _maxMinutes,
+                                [10, 15, 20],
+                                (minutes) => 'Up to $minutes min',
+                                (value) => setState(() => _maxMinutes = value),
+                              ),
+                              _filter<int>(
+                                'Any group size',
+                                _groupSize,
+                                List.generate(12, (i) => i + 1),
+                                (size) => '$size children',
+                                (value) => setState(() => _groupSize = value),
+                              ),
+                              _filter<bool>(
+                                'Any materials',
+                                _needsMaterials,
+                                [true, false],
+                                (needs) =>
+                                    needs ? 'Materials needed' : 'No materials',
+                                (value) =>
+                                    setState(() => _needsMaterials = value),
+                              ),
+                            ],
+                          ),
+                        ],
                       ),
-                      _filter<_Setting>(
-                        'Any setting',
-                        _setting,
-                        [_Setting.indoor, _Setting.outdoor],
-                        (setting) => setting.label,
-                        (value) => setState(() => _setting = value),
-                      ),
-                      _filter<_PlayFormat>(
-                        'Individual or group',
-                        _format,
-                        _PlayFormat.values,
-                        (format) => format.label,
-                        (value) => setState(() => _format = value),
-                      ),
-                      _filter<int>(
-                        'Any time',
-                        _maxMinutes,
-                        [10, 15, 20],
-                        (minutes) => 'Up to $minutes min',
-                        (value) => setState(() => _maxMinutes = value),
-                      ),
-                      TextButton(
-                        onPressed: _clearFilters,
-                        child: const Text('Clear filters'),
-                      ),
-                    ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    '${activities.length} ${activities.length == 1 ? 'activity' : 'activities'} found',
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
                   const SizedBox(height: 8),
                   if (activities.isEmpty)
@@ -512,6 +614,310 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                   ),
                 ],
               ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCategoryPage(
+    BuildContext context,
+    List<_Activity> activities,
+    List<_Activity> published,
+    TextTheme text,
+  ) {
+    final library = _library!;
+
+    return Scaffold(
+      backgroundColor: _cream,
+      body: SafeArea(
+        child: Center(
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 640),
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 28),
+              children: [
+                Row(
+                  children: [
+                    IconButton(
+                      onPressed: _clearFilters,
+                      tooltip: 'Back to Activity Finder',
+                      style: IconButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: _ink,
+                      ),
+                      icon: const Icon(Icons.arrow_back_rounded),
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Activity Finder',
+                        style: text.titleMedium?.copyWith(
+                          color: _ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    if (widget.showManagement)
+                      IconButton(
+                        onPressed: _openManager,
+                        tooltip: 'Manage activities',
+                        icon: const Icon(Icons.edit_note_rounded, color: _teal),
+                      ),
+                  ],
+                ),
+                const SizedBox(height: 18),
+
+                Container(
+                  padding: const EdgeInsets.all(20),
+                  decoration: BoxDecoration(
+                    color: Color.alphaBlend(
+                      library.colour.withAlpha(32),
+                      Colors.white,
+                    ),
+                    borderRadius: BorderRadius.circular(22),
+                    border: Border.all(color: library.colour.withAlpha(65)),
+                  ),
+                  child: Row(
+                    children: [
+                      Container(
+                        width: 58,
+                        height: 58,
+                        decoration: BoxDecoration(
+                          color: Colors.white.withAlpha(210),
+                          borderRadius: BorderRadius.circular(17),
+                        ),
+                        child: Icon(
+                          library.icon,
+                          color: library.colour,
+                          size: 31,
+                        ),
+                      ),
+                      const SizedBox(width: 15),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              library.label,
+                              style: text.headlineSmall?.copyWith(
+                                color: _ink,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              switch (library) {
+                                _Library.story =>
+                                  'Wonderful stories for curious little minds.',
+                                _Library.creative =>
+                                  'Hands-on crafts and creative adventures.',
+                                _Library.play =>
+                                  'Fun games to move, learn and play together.',
+                              },
+                              style: text.bodySmall?.copyWith(
+                                color: _ink.withAlpha(190),
+                                height: 1.4,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+                Text(
+                  'Find an activity',
+                  style: text.titleMedium?.copyWith(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 9),
+
+                TextField(
+                  controller: _search,
+                  decoration: InputDecoration(
+                    hintText: 'Search ${library.label.toLowerCase()}...',
+                    prefixIcon: const Icon(Icons.search_rounded),
+                    filled: true,
+                    fillColor: Colors.white,
+                    contentPadding: const EdgeInsets.symmetric(vertical: 15),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: _ink.withAlpha(25)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: BorderSide(color: _ink.withAlpha(25)),
+                    ),
+                  ),
+                  onChanged: (value) => setState(() {
+                    _query = value.trim().toLowerCase();
+                  }),
+                ),
+
+                const SizedBox(height: 14),
+                Card(
+                  color: Colors.white,
+                  elevation: 0,
+                  margin: EdgeInsets.zero,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: _ink.withAlpha(20)),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(
+                          children: [
+                            Icon(Icons.tune_rounded, color: library.colour),
+                            const SizedBox(width: 8),
+                            Expanded(
+                              child: Text(
+                                'Filter activities',
+                                style: text.titleSmall?.copyWith(
+                                  color: _ink,
+                                  fontWeight: FontWeight.w700,
+                                ),
+                              ),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                _search.clear();
+                                setState(() {
+                                  _query = '';
+                                  _setting = null;
+                                  _format = null;
+                                  _age = null;
+                                  _maxMinutes = null;
+                                  _groupSize = null;
+                                  _needsMaterials = null;
+                                });
+                              },
+                              child: const Text('Reset'),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 10,
+                          runSpacing: 8,
+                          children: [
+                            _filter<int>(
+                              'Any age',
+                              _age,
+                              List.generate(10, (i) => i + 3),
+                              (age) => 'Age $age',
+                              (value) => setState(() => _age = value),
+                            ),
+                            _filter<_Setting>(
+                              'Any setting',
+                              _setting,
+                              [_Setting.indoor, _Setting.outdoor],
+                              (setting) => setting.label,
+                              (value) => setState(() => _setting = value),
+                            ),
+                            _filter<_PlayFormat>(
+                              'Individual or group',
+                              _format,
+                              _PlayFormat.values,
+                              (format) => format.label,
+                              (value) => setState(() => _format = value),
+                            ),
+                            _filter<int>(
+                              'Any time',
+                              _maxMinutes,
+                              [10, 15, 20],
+                              (minutes) => 'Up to $minutes min',
+                              (value) => setState(() => _maxMinutes = value),
+                            ),
+                            _filter<int>(
+                              'Any group size',
+                              _groupSize,
+                              List.generate(12, (i) => i + 1),
+                              (size) => '$size children',
+                              (value) => setState(() => _groupSize = value),
+                            ),
+                            _filter<bool>(
+                              'Any materials',
+                              _needsMaterials,
+                              [true, false],
+                              (needs) =>
+                                  needs ? 'Materials needed' : 'No materials',
+                              (value) =>
+                                  setState(() => _needsMaterials = value),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        'Explore ${library.label}',
+                        style: text.titleMedium?.copyWith(
+                          color: _ink,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    Text(
+                      '${activities.length} found',
+                      style: text.bodySmall?.copyWith(
+                        color: _ink.withAlpha(175),
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 12),
+
+                if (activities.isEmpty)
+                  Container(
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    child: Column(
+                      children: [
+                        Icon(
+                          Icons.search_off_rounded,
+                          size: 38,
+                          color: library.colour,
+                        ),
+                        const SizedBox(height: 10),
+                        Text(
+                          'No activities found',
+                          style: text.titleMedium?.copyWith(color: _ink),
+                        ),
+                        const SizedBox(height: 5),
+                        Text(
+                          'Try changing your search or filters.',
+                          textAlign: TextAlign.center,
+                          style: text.bodySmall?.copyWith(color: _ink),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  _ActivityTwoColumnGrid(
+                    activities: activities,
+                    onOpen: (activity) =>
+                        _openActivity(context, activity, published),
+                  ),
+              ],
             ),
           ),
         ),

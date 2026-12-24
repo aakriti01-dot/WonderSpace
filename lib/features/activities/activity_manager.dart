@@ -25,52 +25,8 @@ class _ActivityWatermarkedPage extends StatelessWidget {
 
   final Widget child;
 
-  static const _gold = Color(0x77D9AE54);
-  static const _sage = Color(0x705D8A85);
-  static const _lilac = Color(0x708878A0);
-  static const _clay = Color(0x65BA6D4D);
-
-  static const _marks = [
-    (Alignment(-.97, -.93), Icons.wb_sunny_outlined, _gold, 20.0),
-    (Alignment(.96, -.87), Icons.nightlight_round, _lilac, 17.0),
-    (Alignment(-.98, -.68), Icons.eco_outlined, _sage, 16.0),
-    (Alignment(.98, -.56), Icons.star_outline_rounded, _gold, 15.0),
-    (Alignment(-.98, -.38), Icons.auto_stories_outlined, _clay, 16.0),
-    (Alignment(.97, -.22), Icons.eco_outlined, _sage, 17.0),
-    (Alignment(-.98, -.06), Icons.nightlight_round, _lilac, 15.0),
-    (Alignment(.98, .08), Icons.wb_sunny_outlined, _gold, 17.0),
-    (Alignment(-.98, .25), Icons.star_outline_rounded, _gold, 14.0),
-    (Alignment(.98, .41), Icons.auto_stories_outlined, _clay, 16.0),
-    (Alignment(-.97, .60), Icons.eco_outlined, _sage, 17.0),
-    (Alignment(.97, .72), Icons.nightlight_round, _lilac, 16.0),
-    (Alignment(-.96, .88), Icons.auto_stories_outlined, _clay, 15.0),
-    (Alignment(.96, .94), Icons.star_outline_rounded, _gold, 16.0),
-  ];
-
   @override
-  Widget build(BuildContext context) {
-    return Stack(
-      fit: StackFit.passthrough,
-      children: [
-        Positioned.fill(
-          child: IgnorePointer(
-            child: ExcludeSemantics(
-              child: Stack(
-                children: [
-                  for (final (alignment, icon, colour, size) in _marks)
-                    Align(
-                      alignment: alignment,
-                      child: Icon(icon, color: colour, size: size),
-                    ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        child,
-      ],
-    );
-  }
+  Widget build(BuildContext context) => child;
 }
 
 class _ActivityManager extends StatefulWidget {

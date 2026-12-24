@@ -195,51 +195,109 @@ class _IllustratedActivityCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final scale = MediaQuery.textScalerOf(context);
-    final metadata = text.bodySmall?.copyWith(color: _ink);
 
     return Card(
       color: Colors.white,
       margin: EdgeInsets.zero,
+      elevation: 1.5,
+      shadowColor: _ink.withAlpha(18),
       clipBehavior: Clip.antiAlias,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: BorderSide(color: _ink.withAlpha(15)),
+      ),
       child: InkWell(
         onTap: onTap,
         child: Padding(
-          padding: const EdgeInsets.all(10),
+          padding: const EdgeInsets.all(11),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              SizedBox(
-                height: scale.scale(40),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text(
-                    activity.title,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: text.titleSmall?.copyWith(
-                      color: _ink,
-                      fontWeight: FontWeight.w700,
-                    ),
+              Container(
+                alignment: Alignment.centerLeft,
+                padding: const EdgeInsets.only(bottom: 9),
+                child: Text(
+                  activity.title,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: text.titleMedium?.copyWith(
+                    color: _ink,
+                    fontWeight: FontWeight.w700,
+                    height: 1.2,
                   ),
                 ),
               ),
-              const SizedBox(height: 6),
               _ActivityPicture(
                 library: activity.library,
                 activityTitle: activity.title,
-                aspectRatio: 1.4,
+                aspectRatio: 1.3,
+              ),
+              const SizedBox(height: 11),
+              Row(
+                children: [
+                  Icon(
+                    Icons.child_care_rounded,
+                    size: 16,
+                    color: activity.library.colour,
+                  ),
+                  const SizedBox(width: 5),
+                  Expanded(
+                    child: Text(
+                      activity.ageLabel,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: text.bodySmall?.copyWith(
+                        color: _ink,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 15,
+                    color: _ink.withAlpha(160),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    '${activity.minutes} min',
+                    style: text.bodySmall?.copyWith(color: _ink),
+                  ),
+                ],
               ),
               const SizedBox(height: 8),
-              SizedBox(
-                height: scale.scale(34),
-                child: Text(
-                  '${activity.ageLabel} · ${activity.minutes} min\n'
-                  '${activity.setting.label}',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: metadata,
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+                decoration: BoxDecoration(
+                  color: activity.library.colour.withAlpha(22),
+                  borderRadius: BorderRadius.circular(9),
+                ),
+                child: Row(
+                  children: [
+                    Icon(
+                      activity.setting == _Setting.outdoor
+                          ? Icons.park_outlined
+                          : Icons.home_outlined,
+                      size: 14,
+                      color: activity.library.colour,
+                    ),
+                    const SizedBox(width: 5),
+                    Expanded(
+                      child: Text(
+                        activity.setting.label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: text.labelSmall?.copyWith(
+                          color: _ink,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    Icon(
+                      Icons.arrow_forward_rounded,
+                      size: 16,
+                      color: activity.library.colour,
+                    ),
+                  ],
                 ),
               ),
             ],
