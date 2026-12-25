@@ -24,8 +24,10 @@ service cloud.firestore {
         data.keys().hasOnly([
           'title', 'library', 'setting', 'minAge', 'maxAge', 'minutes',
           'minPlayers', 'maxPlayers', 'materials', 'instructions', 'story',
-          'relatedId', 'status', 'revision', 'updatedAt'
+          'relatedId', 'status', 'revision', 'updatedAt', 'isPublished'
         ]) &&
+        (!('isPublished' in data) ||
+          (data.isPublished is bool && data.isPublished == (data.status == 'published'))) &&
         data.title is string && data.title.size() >= 1 && data.title.size() <= 120 &&
         data.library in ['story', 'play', 'creative'] &&
         data.setting in ['indoor', 'outdoor', 'either'] &&
@@ -47,7 +49,10 @@ service cloud.firestore {
 
     match /activities/{activityId} {
       allow get, list: if canManageActivities() ||
-        (request.auth != null && resource.data.status == 'published');
+        (request.auth != null && (
+          resource.data.isPublished == true ||
+          (!('isPublished' in resource.data) && resource.data.status == 'published')
+        ));
       allow create: if canManageActivities() &&
         validActivity(request.resource.data) && request.resource.data.revision == 1;
       allow update: if canManageActivities() &&
