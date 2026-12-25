@@ -4,6 +4,8 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart' show FirebaseException;
 import 'package:flutter/material.dart';
 
+import 'published_activity_repository.dart';
+
 part 'activity_manager.dart';
 part 'activity_firestore.dart';
 part 'activity_gallery.dart';

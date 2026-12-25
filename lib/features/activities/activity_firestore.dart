@@ -5,8 +5,9 @@ class _ActivityStore {
 
   final FirebaseFirestore firestore;
 
+  late final _repository = PublishedActivityRepository(firestore);
   CollectionReference<Map<String, dynamic>> get _documents =>
-      firestore.collection('activities');
+      _repository.documents;
 
   Future<void> seedDemoCatalogue(List<_Activity> activities) async {
     final marker = firestore.collection('activitySetup').doc('catalogue');
@@ -56,7 +57,7 @@ class _ActivityStore {
   Future<List<_ActivityEntry>> load({required bool manager}) async {
     final query = manager
         ? _documents
-        : _documents.where('status', isEqualTo: _Publication.published.name);
+        : _repository.published;
     final snapshot = await query.get(const GetOptions(source: Source.server));
     final documents = snapshot.docs
         .where((doc) => _hasActivityFields(doc.data()))
