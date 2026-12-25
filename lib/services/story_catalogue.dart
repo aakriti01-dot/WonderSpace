@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-import '../screens/story_library_screen.dart';
+import '../models/story_library_story.dart';
 
 class FirestoreStoryCatalogue {
   const FirestoreStoryCatalogue(this.firestore);
