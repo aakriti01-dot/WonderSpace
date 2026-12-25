@@ -372,7 +372,7 @@ Widget _blendedSignupArtwork() {
                   top: 0,
                   bottom: 0,
                   child: Image.asset(
-                    'assets/wonderspace_signup_kids.png',
+                    'assets/images/wonderspace_signup_kids.png',
                     fit: BoxFit.contain,
                     excludeFromSemantics: true,
                   ),
