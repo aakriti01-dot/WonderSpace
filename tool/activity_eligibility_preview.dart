@@ -6,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:wonderspace/features/activities/activity_finder_screen.dart';
 import 'package:wonderspace/firebase_options.dart';
+import 'package:wonderspace/features/activities/published_activity_repository.dart';
+import 'package:wonderspace/services/user_service.dart';
 
 late final FirebaseApp _finderApp;
 
@@ -75,17 +77,22 @@ class _PublishedFinder extends StatefulWidget {
 }
 
 class _PublishedFinderState extends State<_PublishedFinder> {
+  late final _firestore = FirebaseFirestore.instanceFor(app: _finderApp);
+  late final _repository = PublishedActivityRepository(_firestore);
+  late final _profiles = UserService(firestore: _firestore);
   late var _feed = _load();
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> _load() => FirebaseFirestore.instanceFor(app: _finderApp)
-      .collection('activities')
-      .where('isPublished', isEqualTo: true)
-      .snapshots();
+  Stream<List<ActivityRecord>> _load() async* {
+    final user = FirebaseAuth.instanceFor(app: _finderApp).currentUser;
+    if (user == null) throw StateError('Sign in to load the activities.');
+    await _profiles.ensureUserProfile(user);
+    yield* _repository.watch();
+  }
 
   @override
   Widget build(
     BuildContext context,
-  ) => StreamBuilder<QuerySnapshot<Map<String, dynamic>>>(
+  ) => StreamBuilder<List<ActivityRecord>>(
     stream: _feed,
     builder: (context, snapshot) {
       if (snapshot.hasError) {
@@ -108,22 +115,8 @@ class _PublishedFinderState extends State<_PublishedFinder> {
       if (!snapshot.hasData) {
         return const Scaffold(body: Center(child: CircularProgressIndicator()));
       }
-      final rows = [
-        for (final doc in snapshot.data!.docs)
-          <String, Object?>{...doc.data(), 'id': doc.id},
-      ];
-      final legacy = rows
-          .where((row) => !row.containsKey('essentialMaterials'))
-          .length;
-      final invalidPlayers = rows.where((row) {
-        final min = row['minPlayers'];
-        final max = row['maxPlayers'];
-        return min is! int || max is! int || min < 1 || max < min;
-      }).length;
-      debugPrint(
-        'Finder database: ${rows.length} published, $legacy legacy materials, '
-        '$invalidPlayers missing or invalid player ranges, cache=${snapshot.data!.metadata.isFromCache}.',
-      );
+      final rows = [for (final activity in snapshot.data!) activity.fields];
+      debugPrint('Finder database: ${rows.length} published activities.');
 
       return ActivityFinderScreen(
         activities: rows,
