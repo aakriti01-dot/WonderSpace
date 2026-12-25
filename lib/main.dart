@@ -12,7 +12,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   await initializeWonderSpaceFirebase(
-    options: DefaultFirebaseOptions.currentPlatform,
+    DefaultFirebaseOptions.currentPlatform,
   );
 
   SystemChrome.setSystemUIOverlayStyle(
