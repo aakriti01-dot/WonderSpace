@@ -1,6 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../models/story_library_story.dart';
+
+export '../models/story_library_story.dart';
+
 const _cream = Color(0xFFFAF7F2);
 const _ink = Color(0xFF354B46);
 const _muted = Color(0xFF586762);
@@ -10,36 +14,24 @@ const _honey = Color(0xFFD9AE54);
 const _clay = Color(0xFFBA6D4D);
 const _plum = Color(0xFF7D6792);
 
-enum StoryLibraryCategory {
-  animals('Animals', Icons.pets_outlined, Color(0xFFF4E8CD)),
-  nature('Nature', Icons.eco_outlined, Color(0xFFE4EDDF)),
-  imagination('Imagination', Icons.auto_awesome_outlined, Color(0xFFEEE7F4));
+extension _StoryCategoryPresentation on StoryLibraryCategory {
+  String get label => switch (this) {
+    StoryLibraryCategory.animals => 'Animals',
+    StoryLibraryCategory.nature => 'Nature',
+    StoryLibraryCategory.imagination => 'Imagination',
+  };
 
-  const StoryLibraryCategory(this.label, this.icon, this.tint);
-  final String label;
-  final IconData icon;
-  final Color tint;
-}
+  IconData get icon => switch (this) {
+    StoryLibraryCategory.animals => Icons.pets_outlined,
+    StoryLibraryCategory.nature => Icons.eco_outlined,
+    StoryLibraryCategory.imagination => Icons.auto_awesome_outlined,
+  };
 
-@immutable
-class StoryLibraryStory {
-  const StoryLibraryStory({
-    required this.id,
-    required this.title,
-    required this.category,
-    required this.description,
-    required this.illustration,
-    required this.readMinutes,
-    this.paragraphs,
-  });
-
-  final String id;
-  final String title;
-  final StoryLibraryCategory category;
-  final String description;
-  final String illustration;
-  final int readMinutes;
-  final List<String>? paragraphs;
+  Color get tint => switch (this) {
+    StoryLibraryCategory.animals => const Color(0xFFF4E8CD),
+    StoryLibraryCategory.nature => const Color(0xFFE4EDDF),
+    StoryLibraryCategory.imagination => const Color(0xFFEEE7F4),
+  };
 }
 
 const _sampleStories = [
