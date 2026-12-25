@@ -1,18 +1,20 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:wonderspace/services/firebase_startup.dart';
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:wonderspace/features/activities/activity_finder_screen.dart';
 import 'package:wonderspace/firebase_options.dart';
 
+late final FirebaseApp _finderApp;
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  final options = DefaultFirebaseOptions.currentPlatform;
-  if (options.projectId != 'wonderspace-fd722') {
-    throw StateError('Expected the WonderSpace Firebase project.');
-  }
-  await Firebase.initializeApp(options: options);
+  _finderApp = await initializeWonderSpaceFirebase(
+    DefaultFirebaseOptions.currentPlatform,
+    androidFallbackName: 'WonderSpaceSprint6',
+  );
 
   final base = GoogleFonts.nunitoTextTheme();
   final heading = GoogleFonts.fredoka(
@@ -43,7 +45,7 @@ class _FinderSession extends StatefulWidget {
 }
 
 class _FinderSessionState extends State<_FinderSession> {
-  late final _auth = FirebaseAuth.instance.authStateChanges();
+  late final _auth = FirebaseAuth.instanceFor(app: _finderApp).authStateChanges();
 
   @override
   Widget build(BuildContext context) => StreamBuilder<User?>(
@@ -75,10 +77,9 @@ class _PublishedFinder extends StatefulWidget {
 class _PublishedFinderState extends State<_PublishedFinder> {
   late var _feed = _load();
 
-  Stream<QuerySnapshot<Map<String, dynamic>>> _load() => FirebaseFirestore
-      .instance
+  Stream<QuerySnapshot<Map<String, dynamic>>> _load() => FirebaseFirestore.instanceFor(app: _finderApp)
       .collection('activities')
-      .where('status', isEqualTo: 'published')
+      .where('isPublished', isEqualTo: true)
       .snapshots();
 
   @override
@@ -126,7 +127,7 @@ class _PublishedFinderState extends State<_PublishedFinder> {
 
       return ActivityFinderScreen(
         activities: rows,
-        onSignOut: FirebaseAuth.instance.signOut,
+        onSignOut: FirebaseAuth.instanceFor(app: _finderApp).signOut,
       );
     },
   );
@@ -162,7 +163,7 @@ class _FinderLoginState extends State<_FinderLogin> {
       _error = null;
     });
     try {
-      await FirebaseAuth.instance.signInWithEmailAndPassword(
+      await FirebaseAuth.instanceFor(app: _finderApp).signInWithEmailAndPassword(
         email: _email.text.trim(),
         password: _password.text,
       );
