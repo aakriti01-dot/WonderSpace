@@ -146,6 +146,7 @@ class _ActivityStore {
     'story': activity.story,
     'relatedId': relatedId,
     'status': status.name,
+    'isPublished': status == _Publication.published,
     'revision': revision,
     'updatedAt': FieldValue.serverTimestamp(),
   };
