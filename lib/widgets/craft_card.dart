@@ -1,16 +1,13 @@
-
 import 'package:flutter/material.dart';
+
 import '../models/craft_model.dart';
+import 'craft_image.dart';
 
 class CraftCard extends StatelessWidget {
   final CraftModel craft;
   final VoidCallback onTap;
 
-  const CraftCard({
-    super.key,
-    required this.craft,
-    required this.onTap,
-  });
+  const CraftCard({super.key, required this.craft, required this.onTap});
 
   static const Color darkText = Color(0xFF453D37);
   static const Color teal = Color(0xFF5D8A85);
@@ -21,9 +18,7 @@ class CraftCard extends StatelessWidget {
       color: Colors.white,
       elevation: 2,
       shadowColor: Colors.black12,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(22),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(22)),
       clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
@@ -32,19 +27,7 @@ class CraftCard extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                height: 145,
-                width: double.infinity,
-                decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0E9),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: const Icon(
-                  Icons.palette_rounded,
-                  size: 65,
-                  color: teal,
-                ),
-              ),
+              CraftImage(source: craft.imageUrl, height: 145),
               const SizedBox(height: 14),
 
               Text(
@@ -57,14 +40,11 @@ class CraftCard extends StatelessWidget {
               ),
               const SizedBox(height: 6),
 
-              Text(
+              if (craft.description.isNotEmpty) Text(
                 craft.description,
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 14,
-                  color: Colors.black54,
-                ),
+                style: const TextStyle(fontSize: 14, color: Colors.black54),
               ),
               const SizedBox(height: 12),
 
@@ -97,10 +77,7 @@ class CraftCard extends StatelessWidget {
                     .join(', '),
                 maxLines: 2,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: Colors.black54,
-                ),
+                style: const TextStyle(fontSize: 13, color: Colors.black54),
               ),
               const SizedBox(height: 14),
 

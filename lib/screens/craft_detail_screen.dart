@@ -1,14 +1,12 @@
-
 import 'package:flutter/material.dart';
+
 import '../models/craft_model.dart';
+import '../widgets/craft_image.dart';
 
 class CraftDetailScreen extends StatelessWidget {
   final CraftModel craft;
 
-  const CraftDetailScreen({
-    super.key,
-    required this.craft,
-  });
+  const CraftDetailScreen({super.key, required this.craft});
 
   static const Color background = Color(0xFFFAF7F2);
   static const Color teal = Color(0xFF5D8A85);
@@ -31,27 +29,13 @@ class CraftDetailScreen extends StatelessWidget {
         elevation: 0,
         title: const Text(
           'Craft Details',
-          style: TextStyle(
-            color: darkText,
-            fontWeight: FontWeight.bold,
-          ),
+          style: TextStyle(color: darkText, fontWeight: FontWeight.bold),
         ),
       ),
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-          Container(
-            height: 190,
-            decoration: BoxDecoration(
-              color: const Color(0xFFE8F0E9),
-              borderRadius: BorderRadius.circular(24),
-            ),
-            child: const Icon(
-              Icons.palette_rounded,
-              size: 90,
-              color: teal,
-            ),
-          ),
+          CraftImage(source: craft.imageUrl, height: 190),
 
           const SizedBox(height: 22),
 
@@ -66,7 +50,7 @@ class CraftDetailScreen extends StatelessWidget {
 
           const SizedBox(height: 10),
 
-          Text(
+          if (craft.description.isNotEmpty) Text(
             craft.description,
             style: const TextStyle(
               fontSize: 15,
@@ -80,11 +64,7 @@ class CraftDetailScreen extends StatelessWidget {
           Row(
             children: [
               Expanded(
-                child: _infoCard(
-                  Icons.child_care,
-                  'Age Range',
-                  craft.ageRange,
-                ),
+                child: _infoCard(Icons.child_care, 'Age Range', craft.ageRange),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -112,8 +92,7 @@ class CraftDetailScreen extends StatelessWidget {
 
           _materialSection(
             title: 'Essential Materials',
-            subtitle:
-            'Please check these materials before starting.',
+            subtitle: 'Please check these materials before starting.',
             materials: essentialMaterials,
             essential: true,
           ),
@@ -143,7 +122,7 @@ class CraftDetailScreen extends StatelessWidget {
 
           ...List.generate(
             craft.steps.length,
-                (index) => Padding(
+            (index) => Padding(
               padding: const EdgeInsets.only(bottom: 14),
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -186,17 +165,14 @@ class CraftDetailScreen extends StatelessWidget {
             child: const Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Icon(
-                  Icons.info_outline,
-                  color: Color(0xFFB17B32),
-                ),
+                Icon(Icons.info_outline, color: Color(0xFFB17B32)),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
                     'Caregiver reminder: Please supervise '
-                        'children during cutting and crafting '
-                        'activities. Check all materials for '
-                        'age suitability before starting.',
+                    'children during cutting and crafting '
+                    'activities. Check all materials for '
+                    'age suitability before starting.',
                     style: TextStyle(
                       fontSize: 14,
                       height: 1.5,
@@ -214,11 +190,7 @@ class CraftDetailScreen extends StatelessWidget {
     );
   }
 
-  Widget _infoCard(
-      IconData icon,
-      String title,
-      String value,
-      ) {
+  Widget _infoCard(IconData icon, String title, String value) {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
@@ -232,10 +204,7 @@ class CraftDetailScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             title,
-            style: const TextStyle(
-              color: Colors.black54,
-              fontSize: 13,
-            ),
+            style: const TextStyle(color: Colors.black54, fontSize: 13),
           ),
           const SizedBox(height: 4),
           Text(
@@ -290,21 +259,16 @@ class CraftDetailScreen extends StatelessWidget {
           const SizedBox(height: 6),
           Text(
             subtitle,
-            style: const TextStyle(
-              color: Colors.black54,
-              fontSize: 13,
-            ),
+            style: const TextStyle(color: Colors.black54, fontSize: 13),
           ),
           const SizedBox(height: 12),
           ...materials.map(
-                (material) => Padding(
+            (material) => Padding(
               padding: const EdgeInsets.symmetric(vertical: 5),
               child: Row(
                 children: [
                   Icon(
-                    essential
-                        ? Icons.check_circle
-                        : Icons.circle_outlined,
+                    essential ? Icons.check_circle : Icons.circle_outlined,
                     color: essential ? teal : Colors.grey,
                     size: 19,
                   ),
@@ -312,10 +276,7 @@ class CraftDetailScreen extends StatelessWidget {
                   Expanded(
                     child: Text(
                       material.name,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: darkText,
-                      ),
+                      style: const TextStyle(fontSize: 15, color: darkText),
                     ),
                   ),
                 ],
