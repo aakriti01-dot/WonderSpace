@@ -1,4 +1,3 @@
-
 part of 'activity_library.dart';
 
 class _ActivityStore {
@@ -61,9 +60,7 @@ class _ActivityStore {
         ? _documents
         : _documents.where('status', isEqualTo: _Publication.published.name);
 
-    final snapshot = await query.get(
-      const GetOptions(source: Source.server),
-    );
+    final snapshot = await query.get(const GetOptions(source: Source.server));
 
     // Ignore incomplete or invalid documents.
     final documents = snapshot.docs
@@ -71,8 +68,7 @@ class _ActivityStore {
         .toList();
 
     final titles = {
-      for (final doc in documents)
-        doc.id: doc.data()['title'] as String,
+      for (final doc in documents) doc.id: doc.data()['title'] as String,
     };
 
     final entries = [
@@ -86,19 +82,39 @@ class _ActivityStore {
     ];
 
     entries.sort(
-          (first, second) =>
-          first.activity.title.compareTo(second.activity.title),
+      (first, second) => first.activity.title.compareTo(second.activity.title),
     );
 
     return entries;
   }
 
+  Future<_Activity?> loadDetail(
+    String id,
+    List<_ActivityEntry> catalogue,
+  ) async {
+    final snapshot = await _documents
+        .doc(id)
+        .get(const GetOptions(source: Source.server));
+    final data = snapshot.data();
+    if (data == null ||
+        data['status'] != _Publication.published.name ||
+        !_hasActivityFields(data)) {
+      return null;
+    }
+    final titles = {
+      for (final entry in catalogue)
+        if (entry.id != null && entry.status == _Publication.published)
+          entry.id!: entry.activity.title,
+    };
+    return _decode(data, titles);
+  }
+
   Future<void> save(
-      _ActivityEntry entry,
-      _Activity activity,
-      _Publication status,
-      List<_ActivityEntry> catalogue,
-      ) async {
+    _ActivityEntry entry,
+    _Activity activity,
+    _Publication status,
+    List<_ActivityEntry> catalogue,
+  ) async {
     final relatedTitle = activity.relatedTitle;
     String? relatedId;
 
@@ -140,21 +156,18 @@ class _ActivityStore {
         );
       }
 
-      transaction.set(
-        reference,
-        _encode(activity, status, next, relatedId),
-      );
+      transaction.set(reference, _encode(activity, status, next, relatedId));
     });
 
     entry.revision = next;
   }
 
   Map<String, Object?> _encode(
-      _Activity activity,
-      _Publication status,
-      int revision,
-      String? relatedId,
-      ) => {
+    _Activity activity,
+    _Publication status,
+    int revision,
+    String? relatedId,
+  ) => {
     'title': activity.title,
     'library': activity.library.name,
     'setting': activity.setting.name,
@@ -172,13 +185,9 @@ class _ActivityStore {
     'updatedAt': FieldValue.serverTimestamp(),
   };
 
-  List<String> _lines(String text) =>
-      text.isEmpty ? [] : text.split('\n');
+  List<String> _lines(String text) => text.isEmpty ? [] : text.split('\n');
 
-  _Activity _decode(
-      Map<String, dynamic> data,
-      Map<String, String> titles,
-      ) {
+  _Activity _decode(Map<String, dynamic> data, Map<String, String> titles) {
     return _Activity(
       title: data['title'] as String,
       library: _Library.values.byName(data['library'] as String),

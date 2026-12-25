@@ -252,8 +252,7 @@ class ActivityLibraryScreen extends StatefulWidget {
   final VoidCallback? onStoryWorldTap;
 
   @override
-  State<ActivityLibraryScreen> createState() =>
-      _ActivityLibraryScreenState();
+  State<ActivityLibraryScreen> createState() => _ActivityLibraryScreenState();
 }
 
 class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
@@ -313,6 +312,16 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
       .where((entry) => entry.status == _Publication.published)
       .map((entry) => entry.activity)
       .toList();
+
+  Future<_Activity?> Function()? _detailLoader(_Activity activity) {
+    final store = _store;
+    final entry = _catalogue
+        .where((item) => identical(item.activity, activity))
+        .firstOrNull;
+    final id = entry?.id;
+    if (store == null || id == null) return null;
+    return () => store.loadDetail(id, _catalogue);
+  }
 
   Future<void> _openManager() async {
     await Navigator.of(context).push<void>(
@@ -514,6 +523,7 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
                       activity,
                       published,
                       widget.onStoryWorldTap,
+                      loadDetails: _detailLoader(activity),
                     ),
                   ),
                 ],
@@ -637,20 +647,88 @@ class _ActivityLibraryScreenState extends State<ActivityLibraryScreen> {
 }
 
 void _openActivity(
-    BuildContext context,
-    _Activity activity,
-    List<_Activity> published,
-    VoidCallback? onStoryWorldTap,
-    ) {
+  BuildContext context,
+  _Activity activity,
+  List<_Activity> published,
+  VoidCallback? onStoryWorldTap, {
+  Future<_Activity?> Function()? loadDetails,
+}) {
   Navigator.of(context).push(
     MaterialPageRoute<void>(
-      builder: (_) => _ActivityDetails(
-        activity: activity,
-        published: published,
-        onStoryWorldTap: onStoryWorldTap,
-      ),
+      builder: (_) => loadDetails == null
+          ? _ActivityDetails(
+              activity: activity,
+              published: published,
+              onStoryWorldTap: onStoryWorldTap,
+            )
+          : _LoadedActivityDetails(
+              loadDetails: loadDetails,
+              published: published,
+              onStoryWorldTap: onStoryWorldTap,
+            ),
     ),
   );
+}
+
+class _LoadedActivityDetails extends StatefulWidget {
+  const _LoadedActivityDetails({
+    required this.loadDetails,
+    required this.published,
+    this.onStoryWorldTap,
+  });
+
+  final Future<_Activity?> Function() loadDetails;
+  final List<_Activity> published;
+  final VoidCallback? onStoryWorldTap;
+
+  @override
+  State<_LoadedActivityDetails> createState() => _LoadedActivityDetailsState();
+}
+
+class _LoadedActivityDetailsState extends State<_LoadedActivityDetails> {
+  late Future<_Activity?> _details = widget.loadDetails();
+
+  @override
+  Widget build(BuildContext context) {
+    return FutureBuilder<_Activity?>(
+      future: _details,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return const Scaffold(
+            body: Center(child: CircularProgressIndicator()),
+          );
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+          return Scaffold(
+            appBar: AppBar(title: const Text('Activity Details')),
+            body: Center(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    snapshot.hasError
+                        ? 'Could not load this activity.'
+                        : 'This activity is no longer available.',
+                  ),
+                  if (snapshot.hasError)
+                    TextButton(
+                      onPressed: () =>
+                          setState(() => _details = widget.loadDetails()),
+                      child: const Text('Try again'),
+                    ),
+                ],
+              ),
+            ),
+          );
+        }
+        return _ActivityDetails(
+          activity: snapshot.data!,
+          published: widget.published,
+          onStoryWorldTap: widget.onStoryWorldTap,
+        );
+      },
+    );
+  }
 }
 
 class _ActivityDetails extends StatelessWidget {
