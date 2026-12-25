@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 
 import '../features/activities/shared_activity_library.dart';
 import '../services/onboarding_progress_store.dart';
+import '../services/user_service.dart';
 import 'wonderspace_onboarding_screen.dart';
 
 
@@ -27,8 +28,18 @@ class _OnboardingGate extends StatefulWidget {
 
 class _OnboardingGateState extends State<_OnboardingGate> {
   late final _store = OnboardingProgressStore(FirebaseFirestore.instance);
-  late Future<bool> _seen = _store.hasFinished(widget.userId);
+  late final _profiles = UserService();
+  late Future<bool> _seen = _loadProgress();
   bool _finished = false;
+
+  Future<bool> _loadProgress() async {
+    final user = FirebaseAuth.instance.currentUser;
+    if (user == null || user.uid != widget.userId) {
+      throw StateError('Your sign-in has changed. Log in again.');
+    }
+    await _profiles.ensureUserProfile(user);
+    return _store.hasFinished(user.uid);
+  }
 
   Future<void> _finish(OnboardingOutcome outcome) async {
     if (FirebaseAuth.instance.currentUser?.uid != widget.userId) {
@@ -58,7 +69,7 @@ class _OnboardingGateState extends State<_OnboardingGate> {
             body: Center(
               child: TextButton(
                 onPressed: () => setState(
-                  () => _seen = _store.hasFinished(widget.userId),
+                  () => _seen = _loadProgress(),
                 ),
                 child: const Text('Could not load your tour status. Retry'),
               ),
