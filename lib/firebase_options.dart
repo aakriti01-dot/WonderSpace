@@ -15,13 +15,19 @@ import 'package:flutter/foundation.dart'
 /// );
 /// ```
 class DefaultFirebaseOptions {
+
+  static const FirebaseOptions web = FirebaseOptions(
+    apiKey: 'AIzaSyCaMrvbmjWzET-ycsKetuOnrsBmKVBaJ8M',
+    appId: '1:101658931503:web:fe03e803ecdcb3a9ea31da',
+    messagingSenderId: '101658931503',
+    projectId: 'wonderspace-fd722',
+    authDomain: 'wonderspace-fd722.firebaseapp.com',
+    databaseURL: 'https://wonderspace-fd722-default-rtdb.firebaseio.com',
+    storageBucket: 'wonderspace-fd722.firebasestorage.app',
+    measurementId: 'G-TGVFLM4C8J',
+  );
   static FirebaseOptions get currentPlatform {
-    if (kIsWeb) {
-      throw UnsupportedError(
-        'DefaultFirebaseOptions have not been configured for web - '
-        'you can reconfigure this by running the FlutterFire CLI again.',
-      );
-    }
+    if (kIsWeb) { return web; }
     switch (defaultTargetPlatform) {
       case TargetPlatform.android:
         return android;
@@ -57,6 +63,7 @@ class DefaultFirebaseOptions {
     appId: '1:101658931503:android:3feb8e0b11de1a30ea31da',
     messagingSenderId: '101658931503',
     projectId: 'wonderspace-fd722',
+    databaseURL: 'https://wonderspace-fd722-default-rtdb.firebaseio.com',
     storageBucket: 'wonderspace-fd722.firebasestorage.app',
   );
 }
