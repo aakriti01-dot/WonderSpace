@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import 'activity_eligibility.dart';
+import 'activity_finder_controller.dart';
 
 const _ink = Color(0xFF274541);
 const _teal = Color(0xFF5D8A85);
@@ -22,18 +23,7 @@ class ActivityFinderScreen extends StatefulWidget {
 }
 
 class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
-  int _age = 7;
-  int _minutes = 15;
-  int _players = 2;
-  bool _noEquipment = false;
-
-  ActivityRequirements _requirements({bool includeTime = true}) =>
-      ActivityRequirements(
-        age: _age,
-        maxMinutes: includeTime ? _minutes : null,
-        groupSize: _players,
-        availableMaterials: _noEquipment ? const <String>{} : null,
-      );
+  final _finder = ActivityFinderController();
 
   Future<void> _choose(
     String title,
@@ -70,9 +60,9 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
   void _reviewTime() => _choose(
     'Time available',
     [5, 10, 15, 20, 30, 45, 60],
-    _minutes,
+    _finder.minutes,
     (value) => '$value minutes',
-    (value) => _minutes = value,
+    (value) => _finder.minutes = value,
   );
 
   Future<void> _reviewFilters() async {
@@ -101,54 +91,30 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
       case 'Players':
         _reviewPlayers();
       case 'Equipment':
-        setState(() => _noEquipment = !_noEquipment);
+        setState(() => _finder.noEquipment = !_finder.noEquipment);
     }
   }
 
   void _reviewAge() => _choose(
     'Child’s age',
     List.generate(10, (index) => index + 3),
-    _age,
+    _finder.age,
     (value) => 'Age $value',
-    (value) => _age = value,
+    (value) => _finder.age = value,
   );
 
   void _reviewPlayers() => _choose(
     'Number of players',
     List.generate(12, (index) => index + 1),
-    _players,
+    _finder.players,
     (value) => '$value players',
-    (value) => _players = value,
+    (value) => _finder.players = value,
   );
 
   @override
   Widget build(BuildContext context) {
-    final validTitles = widget.activities.where((row) {
-      final title = row['title'];
-      return title is String && title.trim().isNotEmpty;
-    });
-    final matches = rankEligibleActivities(
-      validTitles,
-      requirements: _requirements(),
-      metadata: (row) => row,
-      score: (row) => row['minutes'] as int,
-    );
-
-    int? suggestion;
-    if (matches.isEmpty) {
-      final withoutTime = _requirements(includeTime: false);
-      for (final row in validTitles) {
-        final minutes = row['minutes'];
-        if (minutes is int &&
-            minutes > _minutes &&
-            (suggestion == null || minutes < suggestion) &&
-            activityFailures(row, withoutTime).isEmpty) {
-          suggestion = minutes;
-        }
-      }
-    }
-
-    final nextTime = suggestion;
+    final (matches: matches, nextTime: nextTime) =
+        _finder.evaluate(widget.activities);
     final text = Theme.of(context).textTheme;
     return Scaffold(
       backgroundColor: _cream,
@@ -181,7 +147,7 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
                         size: 16,
                         color: Color(0xFF647D63),
                       ),
-                      label: Text('Age $_age'),
+                      label: Text('Age ${_finder.age}'),
                       onPressed: _reviewAge,
                     ),
                     ActionChip(
@@ -190,7 +156,7 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
                         size: 15,
                         color: Color(0xFF9A743B),
                       ),
-                      label: Text('Up to $_minutes min'),
+                      label: Text('Up to ${_finder.minutes} min'),
                       onPressed: _reviewTime,
                     ),
                     ActionChip(
@@ -200,16 +166,16 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
                         color: Color(0xFF7C6B89),
                       ),
                       label: Text(
-                        '$_players ${_players == 1 ? 'player' : 'players'}',
+                        '${_finder.players} ${_finder.players == 1 ? 'player' : 'players'}',
                       ),
                       onPressed: _reviewPlayers,
                     ),
                     FilterChip(
                       label: const Text('No equipment'),
-                      selected: _noEquipment,
+                      selected: _finder.noEquipment,
                       selectedColor: const Color(0xFFE6EFE6),
                       onSelected: (value) =>
-                          setState(() => _noEquipment = value),
+                          setState(() => _finder.noEquipment = value),
                     ),
                   ],
                 ),
@@ -253,7 +219,7 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
                               if (nextTime != null)
                                 FilledButton(
                                   onPressed: () =>
-                                      setState(() => _minutes = nextTime),
+                                      setState(() => _finder.minutes = nextTime),
                                   child: Text('Try $nextTime minutes'),
                                 ),
                               OutlinedButton(
@@ -287,7 +253,7 @@ class _ActivityFinderScreenState extends State<ActivityFinderScreen> {
                           for (final (index, row) in matches.indexed)
                             SizedBox(
                               key: ValueKey(
-                                '${row['id'] ?? row['title']}/$_age/$_minutes/$_players/$_noEquipment',
+                                '${row['id'] ?? row['title']}/${_finder.age}/${_finder.minutes}/${_finder.players}/${_finder.noEquipment}',
                               ),
                               width: width,
                               child: _ActivityCard(row: row, index: index),
