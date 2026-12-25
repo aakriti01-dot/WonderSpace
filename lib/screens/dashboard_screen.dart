@@ -4,6 +4,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import 'child_profile_screen.dart';
+import 'creative_corner_screen.dart';
 import '../services/child_service.dart';
 
 class DashboardScreen extends StatefulWidget {
@@ -322,12 +323,17 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   void _selectCategory(String category) {
+    if (category == 'Creative Corner') {
+      Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const CreativeCornerScreen()),
+      );
+      return;
+    }
     setState(() {
       selectedCategory = category;
       searchQuery = '';
       _searchController.clear();
     });
-
     if (widget.onExploreTap != null) {
       widget.onExploreTap!();
     } else {
