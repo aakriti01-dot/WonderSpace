@@ -60,6 +60,14 @@ service cloud.firestore {
         request.resource.data.revision == resource.data.revision + 1;
     }
 
+    match /users/{uid} {
+      allow get: if request.auth != null && request.auth.uid == uid;
+      allow create: if request.auth != null && request.auth.uid == uid &&
+        request.resource.data.uid == uid &&
+        request.resource.data.role == 'parent' &&
+        request.resource.data.isActive == true;
+    }
+
     // Only a trusted Admin SDK or console operator can grant a role.
     match /activityAdmins/{uid} {
       allow get: if request.auth != null && request.auth.uid == uid;

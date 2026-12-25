@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 
 import '../../screens/firestore_story_library_screen.dart';
+import '../../services/user_service.dart';
 import 'activity_library.dart';
 
 const _projectId = 'wonderspace-fd722';
@@ -61,6 +62,9 @@ class _ActivityRoleGateState extends State<_ActivityRoleGate> {
   }
 
   Future<bool> _loadRole() async {
+    final profile = await UserService(firestore: _firestore).loadProfile(widget.userId);
+    if (profile != null) return profile.canManageActivities;
+
     final result = await _firestore
         .collection('activityAdmins')
         .doc(widget.userId)
