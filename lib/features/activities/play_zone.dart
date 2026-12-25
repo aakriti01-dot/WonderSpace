@@ -4,7 +4,7 @@ typedef _PlayGame = ({String id, _Activity activity});
 
 extension _PlayZoneCatalogue on _ActivityStore {
   Stream<List<_PlayGame>> watchPublishedGames() {
-    return _documents.where('status', isEqualTo: 'published').snapshots().map((
+    return _repository.published.snapshots().map((
       snapshot,
     ) {
       final games = [
