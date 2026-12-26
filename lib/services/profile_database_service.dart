@@ -12,7 +12,10 @@ class ProfileDatabaseService {
 
   // Create a new user profile.
   Future<void> createProfile(ProfileModel profile) async {
-    await _usersCollection.doc(profile.uid).set(profile.toMap());
+    await _usersCollection.doc(profile.uid).set(
+      profile.toMap(),
+      SetOptions(merge: true),
+    );
   }
 
   // Get a user's profile once.
