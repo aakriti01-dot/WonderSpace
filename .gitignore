@@ -30,3 +30,6 @@ Thumbs.db
 *.bak
 EOF*.iml
 *.iml
+
+# Private credentials - never upload to GitHub
+.secrets/
