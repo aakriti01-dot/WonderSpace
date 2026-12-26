@@ -1,4 +1,5 @@
-﻿import 'package:material_ui/material_ui.dart';
+﻿
+import 'package:material_ui/material_ui.dart';
 
 import '../constants/app_colors.dart';
 import '../models/profile_model.dart';
@@ -13,21 +14,23 @@ class ProfileHeader extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final hasProfilePicture =
+        profile.photoUrl != null && profile.photoUrl!.isNotEmpty;
+
     return Column(
       children: [
         CircleAvatar(
           radius: 50,
           backgroundColor: AppColors.lavender,
-          backgroundImage: profile.photoUrl != null &&
-                  profile.photoUrl!.isNotEmpty
-              ? NetworkImage(profile.photoUrl!)
+          backgroundImage: hasProfilePicture
+              ? AssetImage(profile.photoUrl!)
               : null,
-          child: profile.photoUrl == null || profile.photoUrl!.isEmpty
+          child: !hasProfilePicture
               ? const Icon(
-                  Icons.person,
-                  size: 55,
-                  color: AppColors.primary,
-                )
+            Icons.person,
+            size: 55,
+            color: AppColors.primary,
+          )
               : null,
         ),
         const SizedBox(height: 12),
