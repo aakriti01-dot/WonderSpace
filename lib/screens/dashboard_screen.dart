@@ -7,6 +7,7 @@ import 'child_profile_screen.dart';
 import '../services/child_service.dart';
 import '../features/activities/activity_library.dart';
 import '../viewmodels/user_view_model.dart';
+import '../features/activities/story_world_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onActivityManagementTap;
@@ -235,7 +236,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
     _ParentTip(
       title: 'Make reading a little ritual',
       description:
-          'Ten minutes of shared reading can become a beautiful daily habit.',
+      'Ten minutes of shared reading can become a beautiful daily habit.',
       image: 'assets/activity_cards/story-world.webp',
     ),
     _ParentTip(
@@ -323,6 +324,15 @@ class _DashboardScreenState extends State<DashboardScreen> {
       searchQuery = '';
       _searchController.clear();
     });
+
+    if (category == 'Story World') {
+      Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => const StoryWorldScreen(),
+        ),
+      );
+      return;
+    }
 
     if (widget.onExploreTap != null) {
       widget.onExploreTap!();
@@ -482,12 +492,12 @@ class _DashboardScreenState extends State<DashboardScreen> {
           const Spacer(),
           _roundIconButton(
             Icons.notifications_none_rounded,
-            () => _showMessage('You are all caught up!'),
+                () => _showMessage('You are all caught up!'),
           ),
           const SizedBox(width: 8),
           _roundIconButton(
             Icons.person_outline_rounded,
-            () => widget.onProfileTap?.call(),
+                () => widget.onProfileTap?.call(),
           ),
         ],
       ),
@@ -1096,8 +1106,8 @@ class _DashboardScreenState extends State<DashboardScreen> {
 
   Widget _buildDailyChallenge() {
     final challenge =
-        challenges[DateTime.now().difference(DateTime(2026, 1, 1)).inDays %
-            challenges.length];
+    challenges[DateTime.now().difference(DateTime(2026, 1, 1)).inDays %
+        challenges.length];
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 25),
@@ -1302,7 +1312,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                 ),
                 const SizedBox(height: 14),
                 ...items.map(
-                  (activity) => ListTile(
+                      (activity) => ListTile(
                     contentPadding: EdgeInsets.zero,
                     leading: ClipRRect(
                       borderRadius: BorderRadius.circular(10),
@@ -1986,10 +1996,10 @@ class _DashboardScreenState extends State<DashboardScreen> {
   }
 
   Widget _activityImage(
-    String path, {
-    required double width,
-    required double height,
-  }) {
+      String path, {
+        required double width,
+        required double height,
+      }) {
     return Image.asset(
       path,
       width: width,
