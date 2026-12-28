@@ -7,6 +7,7 @@ part 'activity_firestore.dart';
 part 'activity_gallery.dart';
 part 'activity_admin_service.dart';
 part 'play_zone.dart';
+part 'widgets/activity_picture.dart';
 
 const _cream = Color(0xFFFAF7F2);
 const _teal = Color(0xFF5D8A85);
