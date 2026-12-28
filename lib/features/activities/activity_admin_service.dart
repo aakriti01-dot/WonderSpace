@@ -1,4 +1,3 @@
-
 part of 'activity_library.dart';
 
 class ActivityAdminService {
@@ -75,10 +74,7 @@ class ActivityAdminService {
     await _store.save(entry, activity, status, entries);
   }
 
-  Future<void> updateStatus(
-      String id,
-      String newStatus,
-      ) async {
+  Future<void> updateStatus(String id, String newStatus) async {
     final entries = await _store.load(manager: true);
 
     final entry = entries.where((item) => item.id == id).firstOrNull;
