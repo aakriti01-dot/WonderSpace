@@ -21,6 +21,17 @@ const activityArtwork = <String, String>{
   'Paper Chain Craft': 'paper_chain_craft',
 };
 
+const creativeActivityArtwork = <String, String>{
+  'Bookmark Making': 'bookmark-making',
+  'Cardboard Tube Crafts': 'cardboard-tube-crafts',
+  'Handprint Art': 'handprint-art',
+  'Nature Collage': 'nature-collage',
+  'Paper Butterflies': 'paper-butterflies',
+  'Paper Flowers': 'paper-flowers',
+  'Paper Plate Animals': 'paper-plate-animals',
+  'Rock Painting': 'rock-painting',
+};
+
 class ActivityArtwork extends StatelessWidget {
   const ActivityArtwork({
     super.key,
@@ -37,16 +48,20 @@ class ActivityArtwork extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = activityArtwork[title];
+    final illustration = activityArtwork[title];
+    final craft = creativeActivityArtwork[title];
+    final assetPath = illustration != null
+        ? 'assets/activity_illustrations/$illustration.webp'
+        : craft != null
+        ? 'assets/activity_cards/$craft.webp'
+        : null;
 
-    if (name == null) {
-      return Center(
-        child: Icon(fallbackIcon, color: fallbackColor, size: 30),
-      );
+    if (assetPath == null) {
+      return Center(child: Icon(fallbackIcon, color: fallbackColor, size: 30));
     }
 
     return Image.asset(
-      'assets/activity_illustrations/$name.webp',
+      assetPath,
       fit: fit,
       errorBuilder: (context, error, stackTrace) {
         return Center(

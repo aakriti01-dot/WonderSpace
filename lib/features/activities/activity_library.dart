@@ -8,6 +8,7 @@ part 'activity_manager.dart';
 part 'activity_firestore.dart';
 part 'activity_gallery.dart';
 part 'activity_admin_service.dart';
+part 'creative_activities.dart';
 part 'play_zone.dart';
 part 'widgets/activity_picture.dart';
 
@@ -228,6 +229,7 @@ const _activities = [
       'When a shadow is tagged, swap who is trying to tag.',
     ],
   ),
+  ..._creativeActivities,
 ];
 
 enum _PlayFormat {
