@@ -13,21 +13,17 @@ class _ActivityPicture extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final name = _activityArtwork[activityTitle] ?? _categoryArtwork[library]!;
-
     return AspectRatio(
       aspectRatio: aspectRatio,
       child: ClipRRect(
         borderRadius: BorderRadius.circular(13),
         child: ColoredBox(
           color: _cream,
-          child: Image.asset(
-            'assets/activity_cards/$name.webp',
+          child: ActivityArtwork(
+            title: activityTitle ?? '',
+            fallbackIcon: library.icon,
+            fallbackColor: library.colour,
             fit: BoxFit.contain,
-            excludeFromSemantics: true,
-            errorBuilder: (context, error, stackTrace) {
-              return Icon(library.icon, color: library.colour, size: 32);
-            },
           ),
         ),
       ),

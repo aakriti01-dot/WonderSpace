@@ -6,17 +6,7 @@ const _categoryArtwork = {
   _Library.creative: 'creative-corner',
 };
 
-const _activityArtwork = {
-  'The Lion and the Mouse': 'lion-and-mouse',
-  'The Little Seed': 'little-seed',
-  'Freeze Dance': 'freeze-dance',
-  'Story Charades': 'story-charades',
-  'Leaf Rubbings': 'leaf-rubbings',
-  'Paper Chain Craft': 'paper-chain',
-  'Sock Toss': 'sock-toss',
-  'Nature Colour Hunt': 'nature-colour-hunt',
-  'Shadow Tag': 'shadow-tag',
-};
+
 
 class _ActivityCategoryCards extends StatelessWidget {
   const _ActivityCategoryCards({
