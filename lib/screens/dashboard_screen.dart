@@ -8,6 +8,7 @@ import '../services/child_service.dart';
 import '../features/activities/activity_library.dart';
 import '../viewmodels/user_view_model.dart';
 import '../features/activities/story_world_screen.dart';
+import '../features/session_planner/session_planner_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   final VoidCallback? onActivityManagementTap;
@@ -365,6 +366,19 @@ class _DashboardScreenState extends State<DashboardScreen> {
     );
   }
 
+  void _openPlanner() {
+    if (widget.onPlannerTap != null) {
+      widget.onPlannerTap!();
+      return;
+    }
+
+    Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => const SessionPlannerScreen(),
+      ),
+    );
+  }
+
   void _openNavigation(int index) {
     setState(() => selectedNav = index);
 
@@ -382,11 +396,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
         }
         break;
       case 3:
-        if (widget.onPlannerTap != null) {
-          widget.onPlannerTap!();
-        } else {
-          _showMessage('Planner page is not connected yet.');
-        }
+        _openPlanner();
         break;
       case 4:
         widget.onProfileTap?.call();
@@ -1673,11 +1683,7 @@ class _DashboardScreenState extends State<DashboardScreen> {
                     color: const Color(0xFFE5EEE8),
                     iconColor: teal,
                     onTap: () {
-                      if (widget.onPlannerTap != null) {
-                        widget.onPlannerTap!();
-                      } else {
-                        _showMessage('Planner page is not connected yet.');
-                      }
+                      _openPlanner();
                     },
                   ),
                 ),
